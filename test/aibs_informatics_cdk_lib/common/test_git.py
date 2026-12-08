@@ -341,6 +341,12 @@ def test__clone_repo__replaces_cached_clone_at_another_commit(remote_repo, tmp_p
     assert get_commit_hash(clone_repo(f"{REMOTE_URL}#{sha}", tmp_path / "cache")) == sha
 
 
+def test__is_local_repo__is_false_without_git(tmp_path, monkeypatch):
+    subprocess.check_call(["git", "init", "-q", str(tmp_path)])
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    assert not is_local_repo(tmp_path)
+
+
 def test__clone_repo__failed_checkout_leaves_no_clone(remote_repo, tmp_path):
     url = f"{REMOTE_URL}#{FULL_SHA}"
     with pytest.raises(subprocess.CalledProcessError):

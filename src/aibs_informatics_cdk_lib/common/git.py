@@ -144,13 +144,14 @@ def is_local_repo(repo_path: str | Path) -> bool:
         repo_path (Union[str, Path]): The file system path to check.
 
     Returns:
-        True if the path is a local Git repository, False otherwise.
+        True if the path is a local Git repository, False otherwise. Always False when git
+        is not installed.
     """
     repo_path = Path(repo_path)
     try:
         subprocess.check_output(["git", "-C", repo_path, "rev-parse", "--is-inside-work-tree"])
         return True
-    except subprocess.CalledProcessError:
+    except (subprocess.CalledProcessError, FileNotFoundError):
         return False
 
 

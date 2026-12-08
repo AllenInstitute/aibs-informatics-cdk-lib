@@ -328,6 +328,12 @@ class TestPackageSourceFromStr:
         assert source.commit == expected_commit
         assert source.version_id() == expected_version_id
 
+    def test__from_str__container_image_without_git(self, tmp_path, monkeypatch):
+        """A pre-built image needs no checkout, so it must parse on a host without git."""
+        monkeypatch.setenv("PATH", str(tmp_path))
+        source = PackageSource.from_str("ghcr.io/org/repo:v1")
+        assert source == ContainerImageSource(image="ghcr.io/org/repo", tag="v1")
+
     def test__from_str__invalid_string_raises(self):
         with pytest.raises(ValueError, match="Cannot parse"):
             PackageSource.from_str("not-a-valid-source")
