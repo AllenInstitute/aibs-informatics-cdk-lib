@@ -289,10 +289,16 @@ class DockerAsset(constructs.Construct):
             )
         return ecs.ContainerImage.from_registry(self.image_uri)
 
-    def as_lambda_code(self) -> lambda_.DockerImageCode:
+    def as_lambda_code(self, scope: constructs.Construct) -> lambda_.DockerImageCode:
         """Present this image to Lambda.
 
-        An image already in ECR must be in the function's region.
+        Lambda pulls only from ECR in the function's own region, so an image already in ECR
+        is checked against the region of the stack that holds the function. That stack is
+        found from ``scope``, which may differ from this asset's stack.
+
+        Args:
+            scope: Any construct in the stack of the function that uses this code, such as
+                the function's own scope.
 
         Returns:
             The image as a ``lambda_.DockerImageCode``.
@@ -304,17 +310,18 @@ class DockerAsset(constructs.Construct):
                 mirrored first. Provisioning that ECR repository here would create
                 infrastructure as a side effect of reading a property, so it has to be
                 asked for explicitly. Also raised for an image in ECR in a region other
-                than this stack's, when that region is known.
+                than the function's, when the function's region is known.
         """
         # NOTE: mirroring a Container Image Source into ECR gives this the repository and
         # tag it needs, and the `from_ecr` call below serves that case unchanged.
         if self._ecr_repository is not None:
-            region = cdk.Stack.of(self).region
+            region = cdk.Stack.of(scope).region
             if not cdk.Token.is_unresolved(region) and region != self._ecr_region:
                 raise ValueError(
-                    f"Cannot use '{self.source_image_uri}' as Lambda code in {region}: it is "
-                    f"in ECR in {self._ecr_region}. Pass `mirror_to_ecr=True` for this asset "
-                    "to copy it into ECR in this stack's region."
+                    f"Cannot use '{self.source_image_uri}' as Lambda code for a function in "
+                    f"{region}: it is in ECR in {self._ecr_region}, and Lambda pulls images "
+                    "only from its own region. Pass `mirror_to_ecr=True` to a DockerAsset in "
+                    f"a {region} stack to copy the image into ECR there."
                 )
             return lambda_.DockerImageCode.from_ecr(
                 self._ecr_repository, tag_or_digest=self._ecr_tag_or_digest

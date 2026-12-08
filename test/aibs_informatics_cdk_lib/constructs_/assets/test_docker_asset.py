@@ -262,7 +262,7 @@ class TestDockerAssetAsLambdaCode(DockerAssetBaseTest):
         image_asset = asset.docker_image_asset
         assert image_asset is not None
         with patch.object(lambda_.DockerImageCode, "from_ecr") as mock_from_ecr:
-            result = asset.as_lambda_code()
+            result = asset.as_lambda_code(asset)
         # jsii hands back a fresh proxy on every property read, so compare by name.
         (repository,), kwargs = mock_from_ecr.call_args
         assert repository.repository_name == image_asset.repository.repository_name
@@ -271,14 +271,14 @@ class TestDockerAssetAsLambdaCode(DockerAssetBaseTest):
 
     def test__as_lambda_code__local_build_returns_docker_image_code(self):
         asset = self.local_build_asset()
-        assert isinstance(asset.as_lambda_code(), lambda_.DockerImageCode)
+        assert isinstance(asset.as_lambda_code(asset), lambda_.DockerImageCode)
 
     def test__as_lambda_code__ecr_image_points_at_its_repository(self):
         for ref in ECR_IMAGE_REFS:
             with self.subTest(ref=ref):
                 asset = self.ecr_asset(ref)
                 stack = cdk.Stack.of(asset)
-                lambda_.DockerImageFunction(stack, "Fn", code=asset.as_lambda_code())
+                lambda_.DockerImageFunction(stack, "Fn", code=asset.as_lambda_code(stack))
                 self.get_template(stack).has_resource_properties(
                     "AWS::Lambda::Function", {"Code": {"ImageUri": synthesized_ecr_image_uri(ref)}}
                 )
@@ -288,26 +288,44 @@ class TestDockerAssetAsLambdaCode(DockerAssetBaseTest):
         stack = self.get_dummy_stack("test")
         asset = DockerAsset.from_registry(stack, "Image", IMAGE_URI)
         with pytest.raises(ValueError, match="mirror_to_ecr=True"):
-            asset.as_lambda_code()
+            asset.as_lambda_code(stack)
         east = cdk.Stack(self.app, "east", env=cdk.Environment(region="us-east-1"))
         asset = DockerAsset.from_registry(east, "Image", ECR_REPOSITORY + ":v1")
-        with pytest.raises(ValueError, match="us-east-1: .* us-west-2. .*mirror_to_ecr=True"):
-            asset.as_lambda_code()
+        with pytest.raises(ValueError, match="us-east-1: .* us-west-2, .*mirror_to_ecr=True"):
+            asset.as_lambda_code(east)
         west = cdk.Stack(self.app, "west", env=cdk.Environment(region="us-west-2"))
-        DockerAsset.from_registry(west, "Image", ECR_REPOSITORY + ":v1").as_lambda_code()
+        DockerAsset.from_registry(west, "Image", ECR_REPOSITORY + ":v1").as_lambda_code(west)
+
+    def test__as_lambda_code__checks_the_region_of_the_function_stack(self):
+        """With a consumer in another stack, the function's region decides, not the asset's."""
+        east = cdk.Stack(self.app, "east", env=cdk.Environment(region="us-east-1"))
+        west = cdk.Stack(self.app, "west", env=cdk.Environment(region="us-west-2"))
+        for asset_stack in (east, west):
+            with self.subTest(asset_region=asset_stack.region):
+                asset = DockerAsset.from_registry(asset_stack, "Image", ECR_REPOSITORY + ":v1")
+                fn_id = f"FnFrom{asset_stack.stack_name}"
+                code = asset.as_lambda_code(west)
+                lambda_.DockerImageFunction(west, fn_id, code=code)
+                with pytest.raises(ValueError, match="function in us-east-1: .* us-west-2"):
+                    asset.as_lambda_code(east)
+        template = self.get_template(west)
+        template.resource_count_is("AWS::Lambda::Function", 2)
+        template.all_resources_properties(
+            "AWS::Lambda::Function", {"Code": {"ImageUri": synthesized_ecr_image_uri(":v1")}}
+        )
 
     def test__as_lambda_code__error_names_the_offending_image(self):
         stack = self.get_dummy_stack("test")
         asset = DockerAsset.from_registry(stack, "Image", IMAGE_URI)
         with pytest.raises(ValueError, match=IMAGE_URI):
-            asset.as_lambda_code()
+            asset.as_lambda_code(stack)
 
     def test__as_lambda_code__does_not_create_infrastructure_on_failure(self):
         """A property access must never provision an ECR repository as a side effect."""
         stack = self.get_dummy_stack("test")
         asset = DockerAsset.from_registry(stack, "Image", IMAGE_URI)
         with pytest.raises(ValueError):
-            asset.as_lambda_code()
+            asset.as_lambda_code(stack)
         assert asset.node.children == []
 
 
