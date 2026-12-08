@@ -42,7 +42,7 @@ class TestGitSource:
 
     def test__repo_url_with_ref__with_tag(self):
         source = GitSource(url="git@github.com:org/repo.git", tag="v1.0.0")
-        assert source.repo_url_with_ref == "git@github.com:org/repo.git#v1.0.0"
+        assert source.repo_url_with_ref == "git@github.com:org/repo.git#refs/tags/v1.0.0"
 
     def test__repo_url_with_ref__with_commit(self):
         source = GitSource(url="git@github.com:org/repo.git", commit="abc123")
@@ -59,11 +59,17 @@ class TestGitSource:
         [
             param("git@github.com:org/repo.git#refs/heads/20261022", id="sha-like branch"),
             param("git@github.com:org/repo.git#refs/tags/20261022", id="sha-like tag"),
+            param("git@github.com:org/repo.git#refs/tags/v1.0.0", id="tag"),
+            param("https://github.com/org/repo/releases/tag/v1.0.0", id="release tag"),
         ],
     )
-    def test__repo_url_with_ref__round_trips_sha_like_names(self, value):
+    def test__repo_url_with_ref__round_trips_ref_kind(self, value):
         source = PackageSource.from_str(value)
         assert PackageSource.from_str(source.repo_url_with_ref) == source
+
+    def test__repo_url_with_ref__keeps_qualified_branch(self):
+        source = PackageSource.from_str("git@github.com:org/repo.git#refs/heads/main")
+        assert source.repo_url_with_ref == "git@github.com:org/repo.git#refs/heads/main"
 
     def test__source_type(self):
         source = GitSource(url="git@github.com:org/repo.git")
@@ -235,11 +241,11 @@ class TestPackageSourceFromStr:
         [
             param(
                 "git@github.com:org/repo.git#refs/heads/main",
-                "main",
+                "refs/heads/main",
                 None,
                 None,
-                "main",
-                id="refs/heads populates branch",
+                "refs/heads/main",
+                id="refs/heads populates branch with its namespace",
             ),
             param(
                 "git@github.com:org/repo.git#refs/tags/v1.2.3",

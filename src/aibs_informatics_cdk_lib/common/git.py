@@ -18,11 +18,13 @@ from aibs_informatics_core.utils.file_operations import remove_path
 
 logger = logging.getLogger(__name__)
 
-GitRefKind = Literal["branch", "tag", "commit"]
+GitRefKind = Literal["branch", "tag", "branch_or_tag", "commit"]
 """The kind of ref a git URL points at.
 
-Branch and tag are interchangeable everywhere we resolve them; commit is not, and is the
-only distinction that changes behaviour (see ``clone_repo`` / ``get_commit_hash_from_url``).
+A branch or a tag resolves only to a ref of that kind, even if a ref of the other kind has the
+same name. A branch_or_tag is an unqualified name: it resolves to the branch of that name,
+falling back to the tag of that name, as ``git clone --branch`` does. A commit is not looked
+up on the remote at all (see ``clone_repo`` / ``get_commit_hash_from_url``).
 """
 
 # The repository portion of a git URL: scheme/host followed by <org>/<name>[.git]
@@ -61,10 +63,11 @@ class GitUrl(ValidatedStr):
 
     The ref is classified into a ``GitRefKind`` where the URL says so syntactically
     (``refs/heads/``, ``refs/tags/``, ``/releases/tag/``, ``/commit/``, or a bare SHA).
-    Anything else -- ``#v1.2.3``, ``/tree/main`` -- is reported as a branch. This is
-    deliberate: ``/tree/`` is GitHub's segment for branches, tags *and* SHAs, so no pattern
-    can tell them apart, and branch vs tag makes no difference to anything downstream
-    (``git ls-remote --branch v1.0.0`` resolves tags just fine). Only commit is special.
+    Anything else -- ``#v1.2.3``, ``/tree/main`` -- is reported as ``branch_or_tag``, because
+    ``/tree/`` is GitHub's segment for branches, tags *and* SHAs, so no pattern can tell them
+    apart. Such a ref resolves to the branch of that name, falling back to the tag of that
+    name, as ``git clone --branch`` does. Qualify it as ``#refs/heads/<branch>`` or
+    ``#refs/tags/<tag>`` to resolve only a ref of that kind.
 
     Attributes:
         regex_pattern: Compiled regex pattern for URL validation.
@@ -79,7 +82,7 @@ class GitUrl(ValidatedStr):
         "release_tag": "tag",
         "commit_path": "commit",
         "commit": "commit",
-        "ambiguous_ref": "branch",
+        "ambiguous_ref": "branch_or_tag",
     }
 
     @property
@@ -113,7 +116,7 @@ class GitUrl(ValidatedStr):
     def ref_kind(self) -> GitRefKind | None:
         """The kind of ref this URL pins, or None if it names no ref.
 
-        Ambiguous refs are reported as ``"branch"``. See the class docstring for why.
+        Unqualified refs are reported as ``"branch_or_tag"``. See the class docstring for why.
         """
         groups = self.match_groups
         for group_name, ref_kind in self.REF_GROUP_KINDS.items():
@@ -203,31 +206,36 @@ def get_commit_hash_from_url(repo_url: str) -> str:
     url = GitUrl(repo_url)
     ref = url.ref
     if ref is not None and url.ref_kind == "commit":
-        # A commit SHA is already the commit hash. `git ls-remote --branch` matches refs
-        # only, so it would exit 0 with no output and leave us with an empty hash.
+        # A commit SHA is already the commit hash. `git ls-remote` matches refs only, so it
+        # would exit 0 with no output.
         return ref
-    ref = ref or "HEAD"
+    if ref is None:
+        candidates = ["HEAD"]
+    elif url.ref_kind == "branch":
+        candidates = [f"refs/heads/{ref}"]
+    elif url.ref_kind == "tag":
+        candidates = [f"refs/tags/{ref}"]
+    else:
+        candidates = [f"refs/heads/{ref}", f"refs/tags/{ref}"]
     try:
-        # Use git ls-remote to get the commit hashes of remote heads
-        output = (
-            subprocess.check_output(
-                ["git", "ls-remote", url.repo_base_url, "--branch", ref, f"{ref}^{{}}"]
-            )
-            .decode("utf-8")
-            .strip()
-        )
+        # ls-remote also lists refs that merely end in a pattern, so names are matched exactly
+        # below, in order of preference.
+        patterns = [*candidates, *(f"{name}^{{}}" for name in candidates)]
+        output = subprocess.check_output(
+            ["git", "ls-remote", url.repo_base_url, *patterns]
+        ).decode("utf-8")
     except subprocess.CalledProcessError as e:
         logger.error(f"An error occurred: {e}")
         raise e
-    if not output:
-        raise ValueError(
-            f"Could not resolve ref '{ref}' to a commit hash on {url.repo_base_url}. "
-            "The ref does not exist on the remote."
-        )
-    # An annotated tag names a tag object; a checkout reports the commit it peels to.
-    sha, name = output.splitlines()[0].split("\t")
-    peeled = dict(line.split("\t")[::-1] for line in output.splitlines())
-    return peeled.get(f"{name}^{{}}", sha)
+    shas = {name: sha for sha, name in (line.split("\t") for line in output.splitlines())}
+    for name in candidates:
+        if name in shas:
+            # An annotated tag names a tag object; a checkout reports the commit it peels to.
+            return shas.get(f"{name}^{{}}", shas[name])
+    raise ValueError(
+        f"Could not resolve ref '{ref or 'HEAD'}' to a commit hash on {url.repo_base_url}. "
+        "The ref does not exist on the remote."
+    )
 
 
 def get_commit_hash_from_local(repo_path: str | Path) -> str:
@@ -379,13 +387,27 @@ def clone_repo(
     try:
         # Clone the repository into the target directory
         cmd: list[str] = ["git", "clone", git_url.repo_base_url, target_path.as_posix()]
-        # `--branch` accepts branch and tag names only, so a commit is checked out after the
-        # fact instead, from a clone of every branch so that an abbreviated SHA resolves.
-        if ref_kind != "commit":
+        # `--branch` falls back from a branch to a same-named tag and accepts no commit, so a
+        # qualified branch or tag, or a commit, is checked out after the fact instead. A commit
+        # is looked for in a clone of every branch, so that an abbreviated SHA resolves.
+        if ref_kind in ("branch", "tag"):
+            cmd.extend(["--single-branch", "--no-checkout"])
+        elif ref_kind != "commit":
             cmd.append("--single-branch")
             if ref:
                 cmd.extend(["--branch", ref])
         subprocess.check_call(cmd)
+        if ref and ref_kind == "tag":
+            subprocess.check_call(["git", "fetch", "origin", "tag", ref], cwd=target_path)
+            subprocess.check_call(
+                ["git", "checkout", "--detach", f"refs/tags/{ref}"], cwd=target_path
+            )
+        if ref and ref_kind == "branch":
+            remote_branch = f"refs/remotes/origin/{ref}"
+            subprocess.check_call(
+                ["git", "fetch", "origin", f"refs/heads/{ref}:{remote_branch}"], cwd=target_path
+            )
+            subprocess.check_call(["git", "checkout", "-B", ref, remote_branch], cwd=target_path)
         if ref and ref_kind == "commit":
             # Fetch only a commit no branch reaches; the remote looks up full SHAs only.
             if subprocess.call(["git", "checkout", ref], cwd=target_path):

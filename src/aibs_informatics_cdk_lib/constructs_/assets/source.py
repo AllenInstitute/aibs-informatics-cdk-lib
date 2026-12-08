@@ -46,7 +46,10 @@ class PackageSource(BaseModel):
           - Container digests:   ghcr.io/org/repo@sha256:abc123
 
         A git ref lands on the GitSource field matching its kind. Refs the URL does not
-        classify (e.g. ``#v1.2.3``) land on ``branch``; see ``GitUrl`` for why that is safe.
+        classify (e.g. ``#v1.2.3``) land on ``branch``, which resolves to a tag of that name
+        when no such branch exists; see ``GitUrl``. A qualified branch
+        (``#refs/heads/main``) lands on ``branch`` with its namespace kept, so that it never
+        resolves to a tag.
 
         Args:
             value: The string to parse.
@@ -60,9 +63,11 @@ class PackageSource(BaseModel):
         if is_repo_url(value):
             git_url = GitUrl(value)
             ref, ref_kind = git_url.ref, git_url.ref_kind
+            if ref_kind == "branch":
+                ref = f"refs/heads/{ref}"
             return GitSource(
                 url=git_url.repo_base_url,
-                branch=ref if ref_kind == "branch" else None,
+                branch=ref if ref_kind in ("branch", "branch_or_tag") else None,
                 tag=ref if ref_kind == "tag" else None,
                 commit=ref if ref_kind == "commit" else None,
             )
@@ -85,7 +90,11 @@ class PackageSource(BaseModel):
 
 
 class GitSource(PackageSource):
-    """Reference to a git repository, optionally pinned to a specific ref."""
+    """Reference to a git repository, optionally pinned to a specific ref.
+
+    ``branch`` is a bare name, which resolves to a tag of that name when no such branch exists,
+    or ``refs/heads/<name>``, which resolves to the branch only.
+    """
 
     source_type: Literal["git"] = "git"
     url: str
@@ -108,10 +117,17 @@ class GitSource(PackageSource):
         Compatible with the existing clone_repo / resolve_repo_path functions
         which parse the #ref fragment.
         """
-        ref = self.commit or self.tag or self.branch
-        if ref and not self.commit and re.fullmatch(SHA_PATTERN, ref):
-            # Qualify a SHA-like branch or tag name, or it would be reparsed as a commit.
-            ref = f"refs/{'tags' if self.tag else 'heads'}/{ref}"
+        if self.commit:
+            ref = self.commit
+        elif self.tag:
+            # Qualify a tag, or it would be reparsed as a branch and resolve to a same-named one.
+            ref = f"refs/tags/{self.tag}"
+        elif self.branch and re.fullmatch(SHA_PATTERN, self.branch):
+            # Qualify a SHA-like branch name, or it would be reparsed as a commit. The cost is
+            # that it no longer falls back to a same-named tag.
+            ref = f"refs/heads/{self.branch}"
+        else:
+            ref = self.branch
         if ref:
             return f"{self.url}#{ref}"
         return self.url

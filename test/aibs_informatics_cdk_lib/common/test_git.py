@@ -1,6 +1,6 @@
 import subprocess
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import patch
 
 import pytest
 from aibs_informatics_test_resources import BaseTest
@@ -201,16 +201,22 @@ def test__get_url_components(repo_url, expected_components):
             "commit",
             id="bare full sha is a commit",
         ),
-        # Anything the URL does not classify is reported as a branch. `/tree/` is GitHub's
-        # segment for branches, tags and SHAs alike, and branch vs tag changes nothing
-        # downstream -- only commit does.
-        param("git@github.com:org/package.git#main", "main", "branch", id="ambiguous name"),
-        param("git@github.com:org/package.git#v1.2.3", "v1.2.3", "branch", id="ambiguous tag"),
-        param("https://github.com/org/package/tree/main", "main", "branch", id="ambiguous tree"),
+        # Anything the URL does not classify is reported as branch_or_tag. `/tree/` is GitHub's
+        # segment for branches, tags and SHAs alike.
+        param("git@github.com:org/package.git#main", "main", "branch_or_tag", id="ambiguous name"),
+        param(
+            "git@github.com:org/package.git#v1.2.3", "v1.2.3", "branch_or_tag", id="ambiguous tag"
+        ),
+        param(
+            "https://github.com/org/package/tree/main",
+            "main",
+            "branch_or_tag",
+            id="ambiguous tree",
+        ),
         param(
             "git@github.com:org/package.git#abc123",
             "abc123",
-            "branch",
+            "branch_or_tag",
             id="six hex chars is too short to be a sha",
         ),
     ],
@@ -264,24 +270,67 @@ def test__clone_repo__checks_out_ref(remote_repo, tmp_path, ref, url_ref):
     assert (repo_path / "marker").exists()
 
 
-@patch("aibs_informatics_cdk_lib.common.git.get_commit_hash_from_url", return_value="b" * 40)
-@patch("aibs_informatics_cdk_lib.common.git.subprocess.check_call")
-def test__clone_repo__tag_ref_uses_branch_flag(mock_check_call, mock_get_commit_hash, tmp_path):
-    target_path = clone_repo("https://github.com/org/package/releases/tag/v1.0.0", tmp_path)
+@mark.parametrize(
+    "url_suffix, expected_ref",
+    [
+        param("#refs/tags/stable", "refs/tags/stable", id="tag over same-named branch"),
+        param("/releases/tag/stable", "refs/tags/stable", id="release over same-named branch"),
+        param("#refs/heads/stable", "refs/heads/stable", id="branch over same-named tag"),
+        param("#stable", "refs/heads/stable", id="unqualified prefers the branch"),
+        param("#v1.0.0", "refs/tags/v1.0.0", id="unqualified falls back to the tag"),
+        param("#refs/tags/v1.0.0", "refs/tags/v1.0.0", id="tag over branch ending in its name"),
+    ],
+)
+def test__clone_repo__resolves_ref_by_exact_name_and_kind(
+    remote_repo, tmp_path, url_suffix, expected_ref
+):
+    shas = {
+        ref: _commit(remote_repo, ref)
+        for ref in [
+            "refs/tags/stable",
+            "refs/heads/stable",
+            "refs/tags/v1.0.0",
+            "refs/heads/release/v1.0.0",
+        ]
+    }
+    url = REMOTE_URL.removesuffix(".git") + url_suffix
 
-    assert mock_check_call.call_args_list == [
-        call(
-            [
-                "git",
-                "clone",
-                "https://github.com/org/package.git",
-                target_path.as_posix(),
-                "--single-branch",
-                "--branch",
-                "v1.0.0",
-            ]
-        )
-    ]
+    assert get_commit_hash_from_url(url) == shas[expected_ref]
+    repo_path = clone_repo(url, tmp_path)
+    assert get_commit_hash(repo_path) == shas[expected_ref]
+
+    (repo_path / "marker").touch()
+    assert clone_repo(url, tmp_path) == repo_path
+    assert (repo_path / "marker").exists()
+
+
+@mark.parametrize(
+    "url_suffix, existing_ref",
+    [
+        param("#refs/heads/stable", "refs/tags/stable", id="branch does not fall back to tag"),
+        param("#refs/tags/stable", "refs/heads/stable", id="tag does not fall back to branch"),
+        param("/releases/tag/stable", "refs/heads/stable", id="release does not fall back"),
+    ],
+)
+def test__clone_repo__qualified_ref_resolves_only_its_kind(
+    remote_repo, tmp_path, url_suffix, existing_ref
+):
+    _commit(remote_repo, existing_ref)
+    url = REMOTE_URL.removesuffix(".git") + url_suffix
+
+    with pytest.raises(ValueError, match="Could not resolve ref 'stable'"):
+        get_commit_hash_from_url(url)
+    with pytest.raises(ValueError, match="Could not resolve ref 'stable'"):
+        clone_repo(url, tmp_path)
+
+    # The checkout itself must not fall back either, should the ref change after the lookup.
+    target_path = tmp_path / "clone"
+    with patch(
+        "aibs_informatics_cdk_lib.common.git.construct_repo_path", return_value=target_path
+    ):
+        with pytest.raises(subprocess.CalledProcessError):
+            clone_repo(url, tmp_path)
+    assert not target_path.exists()
 
 
 def test__clone_repo__replaces_cached_clone_at_another_commit(remote_repo, tmp_path):

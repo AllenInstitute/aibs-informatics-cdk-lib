@@ -290,7 +290,7 @@ class TestAIBSInformaticsDockerAssets(CdkBaseTest):
                 assets.AIBS_INFORMATICS_AWS_LAMBDA
 
         mock_resolve.assert_called_once_with(
-            "git@github.com:org/repo.git#v1.0.0",
+            "git@github.com:org/repo.git#refs/tags/v1.0.0",
             "AIBS_INFORMATICS_AWS_LAMBDA_REPO",
         )
 
