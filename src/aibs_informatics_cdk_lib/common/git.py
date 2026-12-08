@@ -9,13 +9,50 @@ import os
 import re
 import subprocess
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, Literal, cast
 
 from aibs_informatics_core.collections import ValidatedStr
 from aibs_informatics_core.utils.file_operations import remove_path
 
 logger = logging.getLogger(__name__)
+
+GitRefKind = Literal["branch", "tag", "branch_or_tag", "commit"]
+"""The kind of ref a git URL points at.
+
+A branch or a tag resolves only to a ref of that kind, even if a ref of the other kind has the
+same name. A branch_or_tag is an unqualified name: it resolves to the branch of that name,
+falling back to the tag of that name, as ``git clone --branch`` does. A commit is not looked
+up on the remote at all (see ``clone_repo`` / ``get_commit_hash_from_url``).
+"""
+
+# The repository portion of a git URL: scheme/host followed by <org>/<name>[.git]
+_REPO_PATTERN = (
+    r"(?P<repo>"
+    r"(?:(?:git|ssh|http(?:s)?)(?::\/\/)(?:[\w\.]+)\/|(?:git@(?:[\w\.]+)):)"
+    r"(?:[\w\.-]+)\/(?:[\w\.-]+)(?:\.git)?"
+    r")"
+)
+# Separators that introduce a ref: `#ref`, `@ref`, and GitHub's `/tree/ref`
+_REF_SEP_PATTERN = r"(?:\#|@|\/tree\/)"
+# A ref name; may contain slashes (e.g. `release/1.0`) but never starts a new URL segment
+_REF_NAME_PATTERN = r"[\w\./-]+"
+# An abbreviated or full commit SHA
+SHA_PATTERN = r"[a-fA-F0-9]{7,40}"
+
+# Ordered alternation of every ref form we can classify. Fully qualified refs come first so
+# that `refs/heads/x` is not swallowed by the catch-all, and the catch-all comes last.
+_REF_PATTERN = (
+    r"(?:"
+    rf"{_REF_SEP_PATTERN}refs\/heads\/(?P<branch>{_REF_NAME_PATTERN})"
+    rf"|{_REF_SEP_PATTERN}refs\/tags\/(?P<tag>{_REF_NAME_PATTERN})"
+    rf"|\/releases\/tag\/(?P<release_tag>{_REF_NAME_PATTERN})"
+    rf"|\/commit\/(?P<commit_path>{SHA_PATTERN})"
+    rf"|{_REF_SEP_PATTERN}(?P<commit>{SHA_PATTERN})"
+    rf"|{_REF_SEP_PATTERN}(?P<ambiguous_ref>{_REF_NAME_PATTERN})"
+    r")?"
+)
 
 
 class GitUrl(ValidatedStr):
@@ -24,17 +61,39 @@ class GitUrl(ValidatedStr):
     Supports various Git URL formats including HTTPS, SSH, and git protocols.
     Can extract repository name and optional ref (branch/tag/commit).
 
+    The ref is classified into a ``GitRefKind`` where the URL says so syntactically
+    (``refs/heads/``, ``refs/tags/``, ``/releases/tag/``, ``/commit/``, or a bare SHA).
+    Anything else -- ``#v1.2.3``, ``/tree/main`` -- is reported as ``branch_or_tag``, because
+    ``/tree/`` is GitHub's segment for branches, tags *and* SHAs, so no pattern can tell them
+    apart. Such a ref resolves to the branch of that name, falling back to the tag of that
+    name, as ``git clone --branch`` does. Qualify it as ``#refs/heads/<branch>`` or
+    ``#refs/tags/<tag>`` to resolve only a ref of that kind.
+
     Attributes:
         regex_pattern: Compiled regex pattern for URL validation.
+        REF_GROUP_KINDS: Ref capture group name -> the kind of ref it represents.
     """
 
-    regex_pattern: ClassVar[re.Pattern] = re.compile(
-        r"((?:(?:git|ssh|http(?:s)?)(?::\/\/)(?:[\w\.]+)\/|(?:git@(?:[\w\.]+)):)(?:[\w\.-]+)\/(?:[\w\.-]+)(?:\.git)?)(?:(?:\#|@|\/tree\/)([\w\./-]+))?"
-    )
+    regex_pattern: ClassVar[re.Pattern] = re.compile(_REPO_PATTERN + _REF_PATTERN)
+
+    REF_GROUP_KINDS: ClassVar[dict[str, GitRefKind]] = {
+        "branch": "branch",
+        "tag": "tag",
+        "release_tag": "tag",
+        "commit_path": "commit",
+        "commit": "commit",
+        "ambiguous_ref": "branch_or_tag",
+    }
+
+    @property
+    def match_groups(self) -> Mapping[str, str | None]:
+        """Named capture groups from matching this URL against ``regex_pattern``."""
+        # Validation at construction time guarantees a full match.
+        return cast(re.Match, self.regex_pattern.fullmatch(self)).groupdict()
 
     @property
     def repo_base_url(self) -> str:
-        return f"{self.get_match_groups()[0].removesuffix('.git')}.git"
+        return f"{cast(str, self.match_groups['repo']).removesuffix('.git')}.git"
 
     @property
     def repo_name(self) -> str:
@@ -42,7 +101,28 @@ class GitUrl(ValidatedStr):
 
     @property
     def ref(self) -> str | None:
-        return self.get_match_groups()[-1]
+        """The ref this URL pins, or None if it names no ref.
+
+        Fully qualified refs are reported by their short name, so that ``#refs/tags/v1.0.0``
+        and ``@v1.0.0`` both yield ``v1.0.0`` -- the form git's ``--branch`` accepts.
+        """
+        groups = self.match_groups
+        for group_name in self.REF_GROUP_KINDS:
+            if (value := groups[group_name]) is not None:
+                return value
+        return None
+
+    @property
+    def ref_kind(self) -> GitRefKind | None:
+        """The kind of ref this URL pins, or None if it names no ref.
+
+        Unqualified refs are reported as ``"branch_or_tag"``. See the class docstring for why.
+        """
+        groups = self.match_groups
+        for group_name, ref_kind in self.REF_GROUP_KINDS.items():
+            if groups[group_name] is not None:
+                return ref_kind
+        return None
 
 
 def is_repo_url(url: str) -> bool:
@@ -64,13 +144,14 @@ def is_local_repo(repo_path: str | Path) -> bool:
         repo_path (Union[str, Path]): The file system path to check.
 
     Returns:
-        True if the path is a local Git repository, False otherwise.
+        True if the path is a local Git repository, False otherwise. Always False when git
+        is not installed.
     """
     repo_path = Path(repo_path)
     try:
         subprocess.check_output(["git", "-C", repo_path, "rev-parse", "--is-inside-work-tree"])
         return True
-    except subprocess.CalledProcessError:
+    except (subprocess.CalledProcessError, FileNotFoundError):
         return False
 
 
@@ -117,26 +198,45 @@ def get_commit_hash_from_url(repo_url: str) -> str:
         repo_url (str): The repository URL.
 
     Returns:
-        The commit hash of the HEAD or specified branch.
+        The commit hash of the HEAD or specified ref.
 
     Raises:
+        ValueError: If the ref does not resolve to any commit on the remote.
         subprocess.CalledProcessError: If git ls-remote fails.
     """
+    url = GitUrl(repo_url)
+    ref = url.ref
+    if ref is not None and url.ref_kind == "commit":
+        # A commit SHA is already the commit hash. `git ls-remote` matches refs only, so it
+        # would exit 0 with no output.
+        return ref
+    if ref is None:
+        candidates = ["HEAD"]
+    elif url.ref_kind == "branch":
+        candidates = [f"refs/heads/{ref}"]
+    elif url.ref_kind == "tag":
+        candidates = [f"refs/tags/{ref}"]
+    else:
+        candidates = [f"refs/heads/{ref}", f"refs/tags/{ref}"]
     try:
-        url = GitUrl(repo_url)
-        branch = url.ref or "HEAD"
-        # Use git ls-remote to get the commit hashes of remote heads
-        output = (
-            subprocess.check_output(["git", "ls-remote", url.repo_base_url, "--branch", branch])
-            .decode("utf-8")
-            .strip()
-        )
-        # The first part of the output is the commit hash of the HEAD reference
-        commit_hash = output.split("\t")[0]
-        return commit_hash
+        # ls-remote also lists refs that merely end in a pattern, so names are matched exactly
+        # below, in order of preference.
+        patterns = [*candidates, *(f"{name}^{{}}" for name in candidates)]
+        output = subprocess.check_output(
+            ["git", "ls-remote", url.repo_base_url, *patterns]
+        ).decode("utf-8")
     except subprocess.CalledProcessError as e:
         logger.error(f"An error occurred: {e}")
         raise e
+    shas = {name: sha for sha, name in (line.split("\t") for line in output.splitlines())}
+    for name in candidates:
+        if name in shas:
+            # An annotated tag names a tag object; a checkout reports the commit it peels to.
+            return shas.get(f"{name}^{{}}", shas[name])
+    raise ValueError(
+        f"Could not resolve ref '{ref or 'HEAD'}' to a commit hash on {url.repo_base_url}. "
+        "The ref does not exist on the remote."
+    )
 
 
 def get_commit_hash_from_local(repo_path: str | Path) -> str:
@@ -254,6 +354,9 @@ def clone_repo(
 
     Returns:
         Path to the cloned repository.
+
+    Raises:
+        subprocess.CalledProcessError: If any of the git commands fail.
     """
     target_path = construct_repo_path(repo_url, target_dir)
 
@@ -270,22 +373,49 @@ def clone_repo(
                 )
 
             else:
-                if target_path_commit_hash == repo_url_commit_hash:
+                # A commit ref may be an abbreviated or uppercase SHA; the checkout reports the
+                # full lowercase one.
+                if target_path_commit_hash.startswith(repo_url_commit_hash.lower()):
                     # If the commit hashes match, return the existing path
                     logger.info(
                         f"Skipping cloning of repository as target path already exists: {target_path}"  # noqa: E501
                     )
-                return target_path
+                    return target_path
         # If the target path exists but the commit hashes do not match, remove the existing path
         remove_path(target_path)
+    git_url = GitUrl(repo_url)
+    ref, ref_kind = git_url.ref, git_url.ref_kind
     try:
         # Clone the repository into the target directory
-        base_url, branch = get_repo_url_components(repo_url)
-        cmd: list[str] = ["git", "clone", base_url, target_path.as_posix(), "--single-branch"]
-        if branch:
-            cmd.extend(["--branch", branch])
+        cmd: list[str] = ["git", "clone", git_url.repo_base_url, target_path.as_posix()]
+        # `--branch` falls back from a branch to a same-named tag and accepts no commit, so a
+        # qualified branch or tag, or a commit, is checked out after the fact instead. A commit
+        # is looked for in a clone of every branch, so that an abbreviated SHA resolves.
+        if ref_kind in ("branch", "tag"):
+            cmd.extend(["--single-branch", "--no-checkout"])
+        elif ref_kind != "commit":
+            cmd.append("--single-branch")
+            if ref:
+                cmd.extend(["--branch", ref])
         subprocess.check_call(cmd)
+        if ref and ref_kind == "tag":
+            subprocess.check_call(["git", "fetch", "origin", "tag", ref], cwd=target_path)
+            subprocess.check_call(
+                ["git", "checkout", "--detach", f"refs/tags/{ref}"], cwd=target_path
+            )
+        if ref and ref_kind == "branch":
+            remote_branch = f"refs/remotes/origin/{ref}"
+            subprocess.check_call(
+                ["git", "fetch", "origin", f"refs/heads/{ref}:{remote_branch}"], cwd=target_path
+            )
+            subprocess.check_call(["git", "checkout", "-B", ref, remote_branch], cwd=target_path)
+        if ref and ref_kind == "commit":
+            # Fetch only a commit no branch reaches; the remote looks up full SHAs only.
+            if subprocess.call(["git", "checkout", ref], cwd=target_path):
+                subprocess.check_call(["git", "fetch", "origin", ref], cwd=target_path)
+                subprocess.check_call(["git", "checkout", ref], cwd=target_path)
         return target_path
     except subprocess.CalledProcessError as e:
         logger.error(f"An error occurred while trying to clone the repo: {e}")
+        remove_path(target_path)
         raise e
