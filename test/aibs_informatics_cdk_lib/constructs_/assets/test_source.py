@@ -225,6 +225,27 @@ class TestPackageSourceFromStr:
                 None,
                 id="ecr",
             ),
+            param(
+                "registry.example.com:5000/team/image",
+                "registry.example.com:5000/team/image",
+                "latest",
+                None,
+                id="registry port no tag",
+            ),
+            param(
+                "registry.example.com:5000/team/image:v1",
+                "registry.example.com:5000/team/image",
+                "v1",
+                None,
+                id="registry port with tag",
+            ),
+            param(
+                "registry.example.com:5000/team/image:v1@sha256:abcdef1234567890",
+                "registry.example.com:5000/team/image",
+                "v1",
+                "sha256:abcdef1234567890",
+                id="registry port with tag and digest",
+            ),
         ],
     )
     def test__from_str__container_images(

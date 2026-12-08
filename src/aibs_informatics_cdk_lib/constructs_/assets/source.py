@@ -11,9 +11,9 @@ from pydantic import BaseModel, Discriminator
 
 from aibs_informatics_cdk_lib.common.git import SHA_PATTERN, GitUrl, is_local_repo, is_repo_url
 
-# Matches container image references: registry.tld/path[:tag][@sha256:digest]
+# Matches container image references: registry.tld[:port]/path[:tag][@sha256:digest]
 _CONTAINER_IMAGE_RE = re.compile(
-    r"^(?P<image>[\w.\-]+\.[\w.\-]+(?:/[\w.\-]+)+)"
+    r"^(?P<image>[\w.\-]+\.[\w.\-]+(?::\d+)?(?:/[\w.\-]+)+)"
     r"(?::(?P<tag>[\w][\w.\-]*))?(?:@(?P<digest>sha256:[a-fA-F0-9]+))?$"
 )
 
