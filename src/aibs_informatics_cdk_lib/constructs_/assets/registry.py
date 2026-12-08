@@ -210,7 +210,10 @@ def _answer_challenge(challenge: str, registry: str, repository: str, timeout: f
     token = None
     if scheme.lower() == "bearer" and "realm" in fields:
         query = urllib.parse.urlencode({k: fields[k] for k in ("service", "scope") if k in fields})
-        token_request = urllib.request.Request(f"{fields['realm']}?{query}")
+        realm = fields["realm"]
+        # A realm may carry its own query, such as ?tenant=public, which must be kept.
+        separator = "&" if "?" in realm else "?"
+        token_request = urllib.request.Request(f"{realm}{separator}{query}")
         with _OPENER.open(token_request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
         token = payload.get("token") or payload.get("access_token")

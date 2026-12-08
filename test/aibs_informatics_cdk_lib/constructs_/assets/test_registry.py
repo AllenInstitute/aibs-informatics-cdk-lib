@@ -191,6 +191,19 @@ class TestResolveImageDigest:
             manifest_url,
         ]
 
+    def test__resolve_image_digest__keeps_the_query_a_challenge_realm_already_has(self):
+        challenge = (
+            'Bearer realm="https://auth.example/token?tenant=public",service="ghcr.io",'
+            'scope="repository:alleninstitute/aibs-informatics-aws-lambda:pull"'
+        )
+        urlopen, requests = registry_responses(challenge=challenge)
+        with patch.object(_OPENER, "open", side_effect=urlopen):
+            assert resolve_image_digest(IMAGE_NAME, "latest") == DIGEST
+        assert requests[1].full_url == (
+            "https://auth.example/token?tenant=public&service=ghcr.io"
+            "&scope=repository%3Aalleninstitute%2Faibs-informatics-aws-lambda%3Apull"
+        )
+
     def test__resolve_image_digest__accepts_indexes_and_single_platform_manifests(self):
         """An index pins a multi-platform image; GHCR 404s an OCI manifest not accepted."""
         urlopen, requests = registry_responses()
