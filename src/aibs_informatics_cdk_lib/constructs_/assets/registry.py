@@ -25,6 +25,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
+from http.client import HTTPMessage
+from typing import IO
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +59,46 @@ Returning ``None`` sends the manifest request anonymously, answering any bearer 
 
 class DigestResolutionError(RuntimeError):
     """Raised when a container image tag cannot be resolved to a content digest."""
+
+
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def _origin(url: str) -> tuple[str, str | None, int | None]:
+    """Return the ``(scheme, host, port)`` origin of a URL, filling in the default port."""
+    parts = urllib.parse.urlsplit(url)
+    return parts.scheme, parts.hostname, parts.port or _DEFAULT_PORTS.get(parts.scheme)
+
+
+class _RegistryRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Follow a registry's redirects without leaking its ``Authorization`` header.
+
+    The header stays on a redirect to the same origin and is dropped on one to any other
+    origin. A redirect from HTTPS to plain HTTP is refused, because the digest it would
+    return is what a mirror pins.
+    """
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: IO[bytes],
+        code: int,
+        msg: str,
+        headers: HTTPMessage,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        if _origin(req.full_url)[0] == "https" and _origin(newurl)[0] != "https":
+            raise urllib.error.HTTPError(
+                req.full_url, code, f"refusing a redirect from HTTPS to {newurl}", headers, fp
+            )
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and _origin(newurl) != _origin(req.full_url):
+            redirected.remove_header("Authorization")
+        return redirected
+
+
+_OPENER = urllib.request.build_opener(_RegistryRedirectHandler)
+"""Opens every registry request, so each follows redirects by ``_RegistryRedirectHandler``."""
 
 
 def parse_image_reference(image_uri: str) -> tuple[str, str | None, str | None]:
@@ -157,7 +199,7 @@ def _head_manifest(url: str, header: str | None, timeout: float) -> str | None:
     )
     if header:
         request.add_header("Authorization", header)
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with _OPENER.open(request, timeout=timeout) as response:
         return response.headers.get(DIGEST_HEADER)
 
 
@@ -169,7 +211,7 @@ def _answer_challenge(challenge: str, registry: str, repository: str, timeout: f
     if scheme.lower() == "bearer" and "realm" in fields:
         query = urllib.parse.urlencode({k: fields[k] for k in ("service", "scope") if k in fields})
         token_request = urllib.request.Request(f"{fields['realm']}?{query}")
-        with urllib.request.urlopen(token_request, timeout=timeout) as response:
+        with _OPENER.open(token_request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
         token = payload.get("token") or payload.get("access_token")
     if not token:
