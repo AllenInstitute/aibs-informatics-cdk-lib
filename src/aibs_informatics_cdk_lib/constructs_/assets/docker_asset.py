@@ -180,7 +180,18 @@ class DockerAsset(constructs.Construct):
             self._ecr_repository = self._mirror_repository
             self._ecr_tag_or_digest = self._mirror_tags[0]
             # The mirror copies into its repository's region, which a supplied one may set.
-            self._ecr_region = self._mirror_repository.env.region
+            # An imported repository's env.region is the importing stack's, whatever its
+            # ARN says, so read the region from the ARN when it is known at synth. An ARN
+            # can be partly a token, such as one from Stack.format_arn(), whose partition is
+            # always a token, so check the region field rather than the whole ARN.
+            arn_region = cdk.Arn.split(
+                self._mirror_repository.repository_arn, cdk.ArnFormat.SLASH_RESOURCE_NAME
+            ).region
+            self._ecr_region = (
+                self._mirror_repository.env.region
+                if arn_region is None or cdk.Token.is_unresolved(arn_region)
+                else arn_region
+            )
         elif ecr_image := _ECR_IMAGE_URI_RE.match(self._registry_image_uri or ""):
             self._ecr_repository = ecr.Repository.from_repository_attributes(
                 self,

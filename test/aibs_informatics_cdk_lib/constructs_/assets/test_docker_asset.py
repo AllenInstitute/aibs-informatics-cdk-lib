@@ -523,6 +523,37 @@ class TestDockerAssetMirroring(DockerAssetBaseTest):
         with pytest.raises(ValueError, match="us-east-1: .* us-west-2"):
             asset.as_lambda_code(east)
 
+    def test__mirror__as_lambda_code_reads_an_imported_repository_region_from_its_arn(self):
+        """from_repository_attributes() reports the importing stack's region, not the ARN's.
+
+        The ARN may be partly a token -- Stack.format_arn() always makes the partition one --
+        while its region is still known at synth.
+        """
+        east = EnvBaseStack(
+            self.app, "east", self.env_base, env=cdk.Environment(region="us-east-1")
+        )
+        west = EnvBaseStack(
+            self.app, "west", self.env_base, env=cdk.Environment(region="us-west-2")
+        )
+        arns = {
+            "concrete": "arn:aws:ecr:us-west-2:123456789012:repository/x",
+            "format_arn": east.format_arn(
+                service="ecr", region="us-west-2", resource="repository", resource_name="x"
+            ),
+            "token_partition": f"arn:{cdk.Aws.PARTITION}:ecr:us-west-2:123456789012:repository/x",
+        }
+        for name, arn in arns.items():
+            with self.subTest(arn=name):
+                repository = ecr.Repository.from_repository_attributes(
+                    east, f"R-{name}", repository_arn=arn, repository_name="x"
+                )
+                asset = DockerAsset.from_registry(
+                    east, f"West-{name}", DIGEST_URI, mirror_to_ecr=True, ecr_repository=repository
+                )
+                with pytest.raises(ValueError, match="us-east-1: .* us-west-2"):
+                    asset.as_lambda_code(east)
+                assert isinstance(asset.as_lambda_code(west), lambda_.DockerImageCode)
+
     def test__mirror__from_source_forwards_the_mirror_options(self):
         stack = self.get_dummy_stack("test")
         source = ContainerImageSource(image=IMAGE_NAME, tag="v1.2.3")
