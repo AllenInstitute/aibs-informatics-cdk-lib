@@ -158,12 +158,11 @@ render_release_notes_body() {
     fi
 
     local notes_json notes_body
-    notes_json=$(gh api --method POST "repos/$CICD_RELEASE_REPOSITORY/releases/generate-notes" \
+    # On HTTP errors gh api prints the error JSON to stdout, so check the exit status.
+    if ! notes_json=$(gh api --method POST "repos/$CICD_RELEASE_REPOSITORY/releases/generate-notes" \
         -f "tag_name=$CICD_RELEASE_NEW_TAG" \
         -f "target_commitish=$CICD_RELEASE_SOURCE_COMMIT" \
-        -f "previous_tag_name=$previous_tag" 2>/dev/null)
-
-    if [[ -z "$notes_json" ]]; then
+        -f "previous_tag_name=$previous_tag" 2>/dev/null); then
         echo "_GitHub release-notes API unavailable; falling back to git log:_"
         echo
         render_release_notes_git_log "$previous_tag"
