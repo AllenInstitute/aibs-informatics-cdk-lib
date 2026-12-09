@@ -38,6 +38,12 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ github.event.inputs.python-version }}
+      # test/aibs_informatics_cdk_lib/common/test_git.py runs `git ls-remote` and `git clone`
+      # against git@github.com URLs, and GitHub refuses SSH without a key even for public repos.
+      - name: Load the SSH key for the git tests
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.AIBSGITHUB_PRIVATE_KEY }}
       - name: Run Release
         run: |
           if [ ${{ matrix.uv-resolution }} == "highest" ]; then
