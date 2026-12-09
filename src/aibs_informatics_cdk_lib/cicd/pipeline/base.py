@@ -173,14 +173,32 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
             )
 
             return build_stage
+    ```
 
+    The following steps are available for pipelines inheriting from this class:
+        promotion_stage:    A stage that is added after all other stages. This stage
+                            is used to promote the deployment to another environment.
+        notifications:      A notification topic that is used to send notifications. You can
+                            enable notifications for pipeline failures and successes. This
+                            can be configured in the `pipeline_config.notifications` attribute.
 
-        The following steps are available for pipelines inheriting from this class:
-            promotion_stage:    A stage that is added after all other stages. This stage
-                                is used to promote the deployment to another environment.
-            notifications:      A notification topic that is used to send notifications. You can
-                                enable notifications for pipeline failures and successes. This
-                                can be configured in the `pipeline_config.notifications` attribute.
+    Release PR customization:
+        The promotion stage's release PR can be customized by overriding these properties.
+        Per-target mappings are keyed by the promotion target's `EnvType`.
+
+            default_release_reviewers:  Reviewers used when `release_reviewers` has no entry.
+            release_reviewers:          Per-target reviewers.
+            release_checklists:         Per-target checklist items.
+            release_extra_sections:     Per-target extra sections (heading to markdown body).
+            release_notes_llm_summary:  Whether to add a Bedrock-generated summary.
+            release_llm_model_id:       Bedrock model or inference profile ID for the summary.
+
+    ```python
+    class MyPipelineStack(BasePipelineStack):
+        @property
+        def release_checklists(self) -> Mapping[EnvType, Sequence[str]]:
+            return {EnvType.PROD: ["Notified on-call", "Confirmed rollback plan"]}
+    ```
     """
 
     def __init__(
@@ -296,10 +314,8 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                 self.get_policy_with_secrets(self.pipeline_config.source.oauth_secret_name),
             ]
             if llm_summary_enabled:
-                # Cross-region inference profiles invoke under-the-hood foundation
-                # models in adjacent regions, so the policy needs both resource
-                # patterns. Scoped to a wildcard model id to keep this simple --
-                # the model id itself is set in the build environment, not granted.
+                # Cross-region inference profiles call foundation models in other
+                # regions, so both resource types must be allowed.
                 release_role_policy_statements.append(
                     iam.PolicyStatement(
                         effect=iam.Effect.ALLOW,
@@ -502,82 +518,40 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
 
     @property
     def default_release_reviewers(self) -> Sequence[str]:
-        """Reviewers requested on the release PR when no per-target override
-        is provided via ``release_reviewers``.
-
-        Override in a subclass to change the team-wide default.
-        """
+        """Reviewers for the release PR when `release_reviewers` has no entry for the target."""
         return ["AllenInstitute/aibs-data-solutions"]
 
     @property
     def release_reviewers(self) -> Mapping[EnvType, Sequence[str]]:
-        """Reviewers requested on the release PR, keyed by promotion target.
-
-        Each value is a list of GitHub user logins or ``org/team`` slugs that
-        will be passed to ``gh pr create --reviewer`` (comma-joined).
-
-        Override in a subclass for service-specific reviewers, e.g.:
-
-            return {
-                EnvType.PROD: ["AllenInstitute/oncall", "AllenInstitute/leads"],
-            }
-
-        When the mapping has no entry for the active promotion target,
-        ``default_release_reviewers`` is used.
-        """
+        """Release PR reviewers by promotion target, as GitHub logins or `org/team` slugs."""
         return {}
 
     @property
     def release_checklists(self) -> Mapping[EnvType, Sequence[str]]:
-        """Checklist items rendered into the release PR body, keyed by promotion target.
+        """Release PR checklist items by promotion target.
 
-        Override in a subclass to add per-target checklist items, e.g.:
-
-            return {
-                EnvType.PROD: [
-                    "Notified on-call",
-                    "Confirmed rollback plan",
-                ],
-            }
-
-        When the mapping has no entry for the active promotion target, the
-        Checklist section is omitted from the PR body entirely.
+        The Checklist section is omitted when the target has no entry.
         """
         return {}
 
     @property
     def release_extra_sections(self) -> Mapping[EnvType, Mapping[str, str]]:
-        """Extra markdown sections appended to the release PR body, keyed by
-        promotion target. Inner mapping is heading -> markdown body.
-
-        Override in a subclass for service-specific sections (schema migrations,
-        feature-flag references, dashboards, etc.).
-        """
+        """Extra release PR sections by promotion target, as a heading to markdown body mapping."""
         return {}
 
     @property
     def release_notes_llm_summary(self) -> bool:
-        """If True, prepend a Bedrock-generated narrative summary to the release
-        PR body. Requires the CodeBuild role to have bedrock:InvokeModel access
-        (added automatically when this is True).
+        """If True, add a Bedrock-generated summary to the release PR body.
+
+        Grants the release CodeBuild role `bedrock:InvokeModel`.
         """
         return False
 
     @property
     def release_llm_model_id(self) -> str:
-        """Bedrock model id used when ``release_notes_llm_summary`` is enabled.
+        """Bedrock model ID for the release PR summary.
 
-        Defaults to Claude Haiku 4.5 -- plenty capable for a 2-3 sentence
-        release-note summary at a fraction of the cost of Sonnet/Opus.
-
-        This is a cross-region inference profile id (note the ``us.`` prefix).
-        Bedrock requires an inference profile -- not the bare foundation-model
-        id ``anthropic.claude-haiku-4-5-20251001-v1:0`` -- for on-demand
-        ``invoke-model`` of the newer Claude models; the foundation-model id
-        returns a ValidationException. Verify the exact id for your region with
-        ``aws bedrock list-inference-profiles --region <region>``.
-
-        Override to use Sonnet 4.6 / Opus 4.8 or to pin a different region group.
+        Must be an inference profile ID: newer Claude models reject on-demand calls by model ID.
         """
         return "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 

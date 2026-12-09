@@ -11,7 +11,7 @@
 #   CICD_RELEASE_SOURCE_ENV_TYPE:
 #       Environment Type of source branch
 #   CICD_RELEASE_TARGET_ENV_TYPE:
-#       Environment Type of source branch
+#       Environment Type of target branch
 #   CICD_RELEASE_TARGET_BRANCH:
 #       Target branch to submit pull request into
 #   CICD_RELEASE_REVIEWER:
@@ -29,6 +29,13 @@
 #       summary above the bullet list.
 #   CICD_RELEASE_LLM_MODEL_ID:
 #       Bedrock model ID used for the LLM summary.
+#
+# Derived Variables:
+#
+#   CICD_RELEASE_SOURCE_COMMIT:
+#       Commit being promoted. Set from CODEBUILD_RESOLVED_SOURCE_VERSION.
+#   CICD_RELEASE_CANDIDATE_BRANCH:
+#       Branch pushed for the PR head: candidate/$CICD_RELEASE_TARGET_BRANCH.
 
 ###################################
 
@@ -105,21 +112,9 @@ render_header() {
 EOF
 }
 
-# Resolve the previous release tag: the most recent tag in our release-tag
-# namespace that sits on the CURRENT SOURCE LINE (i.e. is an ancestor of the
-# commit being promoted).
-#
-# We anchor on the source commit -- NOT the target branch -- so the chain
-# survives every merge strategy. The promotion PR merges source -> target;
-# squash/rebase merges rewrite commits on the TARGET side, but the source
-# branch is never rewritten and only moves forward, so a tag created at a
-# prior source tip stays an ancestor of the current source tip. `--merged`
-# scopes selection to this source line, so tags from a different promotion lane
-# (a different source branch sharing this target's tag namespace) are excluded.
-#
-# `grep -vxF` drops the tag this run is about to create, in case a same-day
-# re-run of the same commit already pushed it. Prints the tag name, or empty
-# when none exists (e.g. the first promotion into this target).
+# Anchored on the source commit, not the target branch, because squash and
+# rebase merges rewrite target history but the source branch only moves forward.
+# Excludes this run's own tag in case a same-day re-run already pushed it.
 resolve_previous_release_tag() {
     git tag --list "$CICD_RELEASE_TAG_NAMESPACE/*" \
         --merged "$CICD_RELEASE_SOURCE_COMMIT" \
@@ -154,12 +149,7 @@ render_release_notes_body() {
     local previous_tag
     previous_tag=$(resolve_previous_release_tag)
 
-    # GitHub's generate-notes builds categorized, PR-aware notes server-side in
-    # a single call -- buckets and labels are controlled per-repo via
-    # .github/release.yml. The change range is previous_tag -> source commit.
-    # When there is no previous tag (first release into this branch), omitting
-    # previous_tag_name lets GitHub auto-select; we instead fall back to git log
-    # below for a deterministic full-history listing.
+    # Fall back on git log so GitHub's generate-notes doesn't auto-select a strategy
     if [[ -z "$previous_tag" ]]; then
         echo "_No previous release tag found; listing all commits up to the promoted revision:_"
         echo
@@ -291,13 +281,7 @@ EXISTING_PR_NUMBER=$(gh pr list -B $CICD_RELEASE_TARGET_BRANCH -L 1 | cut -f1)
 if [[ ! -z $EXISTING_PR_NUMBER ]]; then
     echo "==> Pull Request already exists ($EXISTING_PR_NUMBER). Updating..."
 
-    # Append the previous PR body as "Previous Revision", capped at ONE level of
-    # history. Earlier this appended the entire prior body -- which itself
-    # already contained a Previous Revision section -- so every update re-nested
-    # all prior history and the body grew ~quadratically toward GitHub's 65,536
-    # char PR-body limit. The HTML-comment sentinel marks where this run's own
-    # content ends and inherited history begins; we keep only the previous
-    # revision's content up to ITS sentinel, dropping everything it inherited.
+    # PR history capped at one level to avoid quadratic blowup in PR body size
     PREVIOUS_BODY=$(gh pr view "$EXISTING_PR_NUMBER" --json body | jq -r '.body')
     PREVIOUS_BODY=$(awk '/<!-- cicd-release:history-below -->/{exit} {print}' <<< "$PREVIOUS_BODY")
     {
@@ -335,13 +319,8 @@ fi
 ###################################
 # Tag the promoted revision
 ###################################
-# This tag becomes the `previous_tag_name` for the NEXT promotion's generated
-# release notes, chaining each release to the last. It is created at the source
-# (promoted) commit, on the source line. resolve_previous_release_tag() selects
-# the next range start from this same source line (`git tag --merged
-# $SOURCE_COMMIT`), so the chain is independent of how the promotion PR merges
-# into the target -- merge commit, squash, and rebase all work, because the
-# source branch is never rewritten.
+# Tagged on the source commit so the next release finds it with
+# `git tag --merged`, whichever merge strategy the promotion PR uses.
 echo
 echo "==> Tagging promoted revision: $CICD_RELEASE_NEW_TAG -> $CICD_RELEASE_GIT_SHORT_COMMIT"
 git tag -f "$CICD_RELEASE_NEW_TAG" "$CICD_RELEASE_SOURCE_COMMIT"
