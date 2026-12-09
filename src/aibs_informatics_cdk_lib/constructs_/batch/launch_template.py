@@ -379,11 +379,9 @@ apt:
 
 packages:
 - jq
-- btrfs-progs
 - sed
 - git
 - {python_version}
-- {python_version}-venv
 - amazon-efs-utils
 - amazon-ssm-agent
 - unzip
@@ -398,7 +396,8 @@ write_files:
 runcmd:
 - systemctl start amazon-ssm-agent
 
-# Start aws cloudwatch agent
+# Start aws cloudwatch agent (install first if the packages module did not)
+- test -x /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl || (dnf install -y amazon-cloudwatch-agent || yum install -y amazon-cloudwatch-agent)
 - /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/config.json
 
 # enable ecs spot instance draining
@@ -410,8 +409,8 @@ runcmd:
 # Enable ECS Metadata file
 - echo ECS_ENABLE_CONTAINER_METADATA=true >> /etc/ecs/ecs.config
 
-# Install lustre
-- amazon-linux-extras install lustre -y
+# Install lustre (amazon-linux-extras only exists on AL2)
+- (command -v amazon-linux-extras >/dev/null 2>&1 && amazon-linux-extras install lustre -y) || dnf install -y lustre-client || yum install -y lustre-client || echo "Unable to install lustre client"
 
 --==BOUNDARY==--"""
 
@@ -432,11 +431,9 @@ apt:
 
 packages:
 - jq
-- btrfs-progs
 - sed
 - git
 - {python_version}
-- {python_version}-venv
 - amazon-efs-utils
 - amazon-ssm-agent
 - unzip
@@ -451,7 +448,8 @@ write_files:
 runcmd:
 - systemctl start amazon-ssm-agent
 
-# Start aws cloudwatch agent
+# Start aws cloudwatch agent (install first if the packages module did not)
+- test -x /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl || (dnf install -y amazon-cloudwatch-agent || yum install -y amazon-cloudwatch-agent)
 - /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/config.json
 
 # install aws-cli v2 and copy the static binary in an easy to find location for bind-mounts into containers
@@ -462,19 +460,38 @@ runcmd:
 - command -v aws || echo "Unable to install AWS CLI v2"
 
 ## Enable EBS Autoscale
-- EBS_AUTOSCALE_VERSION=$(curl --silent "https://api.github.com/repos/awslabs/amazon-ebs-autoscale/releases/latest" | jq -r .tag_name)
-- cd /opt && git clone https://github.com/awslabs/amazon-ebs-autoscale.git
-- cd /opt/amazon-ebs-autoscale && git checkout $EBS_AUTOSCALE_VERSION
-- cp -au /var/lib/docker /var/lib/docker.bk
-- rm -rf /var/lib/docker/*
-- sh /opt/amazon-ebs-autoscale/install.sh -d {device_name} -f btrfs --volume-type gp3 --volume-iops 10000 --initial-utilization-threshold 65 --max-ebs-volume-size 500 -m /var/lib/docker 2>&1 > /var/log/ebs-autoscale-install.log
-- docker_storage_options="DOCKER_STORAGE_OPTIONS=\"--storage-driver btrfs\""
-- awk -v docker_storage_options="$docker_storage_options" \
-'{{ sub(/DOCKER_STORAGE_OPTIONS=.*/, docker_storage_options); print }}' \
-/etc/sysconfig/docker-storage \
-> /opt/amazon-ebs-autoscale/docker-storage
-- mv -f /opt/amazon-ebs-autoscale/docker-storage /etc/sysconfig/docker-storage
-- cp -au /var/lib/docker.bk/* /var/lib/docker
+# Use btrfs when the kernel and tooling support it (AL2). Otherwise fall back to lvm.ext4
+# (e.g. AL2023, which has no btrfs support). If neither is available, skip EBS autoscale
+# entirely rather than wiping/reconfiguring Docker storage with missing tooling.
+- |
+  EBS_AUTOSCALE_FS=""
+  if (command -v mkfs.btrfs >/dev/null 2>&1 || dnf install -y btrfs-progs || yum install -y btrfs-progs) \
+      && command -v mkfs.btrfs >/dev/null 2>&1 && modprobe btrfs; then
+    EBS_AUTOSCALE_FS=btrfs
+  elif (command -v pvcreate >/dev/null 2>&1 || dnf install -y lvm2 || yum install -y lvm2) \
+      && command -v pvcreate >/dev/null 2>&1 && command -v mkfs.ext4 >/dev/null 2>&1; then
+    EBS_AUTOSCALE_FS=lvm.ext4
+  fi
+  if [ -z "$EBS_AUTOSCALE_FS" ]; then
+    echo "No supported filesystem tooling (btrfs or lvm.ext4) for EBS autoscale; skipping EBS autoscale setup"
+  else
+    echo "Configuring EBS autoscale with filesystem $EBS_AUTOSCALE_FS"
+    EBS_AUTOSCALE_VERSION=$(curl --silent "https://api.github.com/repos/awslabs/amazon-ebs-autoscale/releases/latest" | jq -r .tag_name)
+    cd /opt && git clone https://github.com/awslabs/amazon-ebs-autoscale.git
+    cd /opt/amazon-ebs-autoscale && git checkout $EBS_AUTOSCALE_VERSION
+    cp -au /var/lib/docker /var/lib/docker.bk
+    rm -rf /var/lib/docker/*
+    if sh /opt/amazon-ebs-autoscale/install.sh -d {device_name} -f $EBS_AUTOSCALE_FS --volume-type gp3 --volume-iops 10000 --initial-utilization-threshold 65 --max-ebs-volume-size 500 -m /var/lib/docker 2>&1 > /var/log/ebs-autoscale-install.log \
+        && [ "$EBS_AUTOSCALE_FS" = "btrfs" ] && [ -f /etc/sysconfig/docker-storage ]; then
+      docker_storage_options="DOCKER_STORAGE_OPTIONS=\\"--storage-driver btrfs\\""
+      awk -v docker_storage_options="$docker_storage_options" \
+        '{{ sub(/DOCKER_STORAGE_OPTIONS=.*/, docker_storage_options); print }}' \
+        /etc/sysconfig/docker-storage \
+        > /opt/amazon-ebs-autoscale/docker-storage
+      mv -f /opt/amazon-ebs-autoscale/docker-storage /etc/sysconfig/docker-storage
+    fi
+    cp -au /var/lib/docker.bk/* /var/lib/docker
+  fi
 
 # enable ecs spot instance draining
 - echo ECS_ENABLE_SPOT_INSTANCE_DRAINING=true >> /etc/ecs/ecs.config
