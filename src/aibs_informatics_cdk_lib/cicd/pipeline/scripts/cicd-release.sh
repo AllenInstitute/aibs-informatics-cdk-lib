@@ -24,11 +24,9 @@
 #   CICD_RELEASE_EXTRA_SECTIONS_JSON:
 #       JSON object mapping section-heading -> markdown-body for extra
 #       PR-body sections (optional).
-#   CICD_RELEASE_LLM_SUMMARY:
-#       "true"/"false" -- when true, prepend a Bedrock-generated narrative
-#       summary above the bullet list.
 #   CICD_RELEASE_LLM_MODEL_ID:
-#       Bedrock model ID used for the LLM summary.
+#       Bedrock inference profile ID (optional). When set, prepend a
+#       Bedrock-generated summary above the release notes.
 #
 # Derived Variables:
 #
@@ -51,7 +49,6 @@ echo "==> CICD_RELEASE_CANDIDATE_BRANCH = $CICD_RELEASE_CANDIDATE_BRANCH"
 echo "==> CICD_RELEASE_TARGET_BRANCH = $CICD_RELEASE_TARGET_BRANCH"
 echo "==> CICD_RELEASE_REVIEWER = $CICD_RELEASE_REVIEWER"
 echo "==> CICD_RELEASE_REPOSITORY = $CICD_RELEASE_REPOSITORY"
-echo "==> CICD_RELEASE_LLM_SUMMARY = $CICD_RELEASE_LLM_SUMMARY"
 echo "==> CICD_RELEASE_LLM_MODEL_ID = $CICD_RELEASE_LLM_MODEL_ID"
 
 export CICD_RELEASE_GIT_MESSAGE="$(git log -1 --pretty=%B)"
@@ -180,7 +177,7 @@ render_release_notes_body() {
 }
 
 render_llm_summary() {
-    [[ "$CICD_RELEASE_LLM_SUMMARY" == "true" ]] || return 0
+    [[ -n "$CICD_RELEASE_LLM_MODEL_ID" ]] || return 0
 
     if ! command -v aws &> /dev/null; then
         echo "==! aws CLI not found; skipping LLM summary." >&2

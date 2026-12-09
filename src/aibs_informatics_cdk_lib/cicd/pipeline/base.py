@@ -190,8 +190,8 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
             release_reviewers:          Per-target reviewers.
             release_checklists:         Per-target checklist items.
             release_extra_sections:     Per-target extra sections (heading to markdown body).
-            release_notes_llm_summary:  Whether to add a Bedrock-generated summary.
-            release_llm_model_id:       Bedrock model or inference profile ID for the summary.
+            release_llm_model_id:       Bedrock inference profile ID. Set it to add a
+                                        Bedrock-generated summary; None (default) skips it.
 
     ```python
     class MyPipelineStack(BasePipelineStack):
@@ -291,7 +291,7 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
 
             checklist_items = self.release_checklists.get(promotion_target_env_type, [])
             extra_sections = self.release_extra_sections.get(promotion_target_env_type, {})
-            llm_summary_enabled = self.release_notes_llm_summary
+            llm_model_id = self.release_llm_model_id
             reviewers = self.release_reviewers.get(
                 promotion_target_env_type, self.default_release_reviewers
             )
@@ -304,16 +304,15 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                 "CICD_RELEASE_REPOSITORY": pipeline_config.source.repository,
                 "CICD_RELEASE_CHECKLIST": "\n".join(checklist_items),
                 "CICD_RELEASE_EXTRA_SECTIONS_JSON": json.dumps(dict(extra_sections)),
-                "CICD_RELEASE_LLM_SUMMARY": "true" if llm_summary_enabled else "false",
             }
-            if llm_summary_enabled:
-                release_env_variables["CICD_RELEASE_LLM_MODEL_ID"] = self.release_llm_model_id
+            if llm_model_id:
+                release_env_variables["CICD_RELEASE_LLM_MODEL_ID"] = llm_model_id
 
             release_role_policy_statements = [
                 CODE_BUILD_IAM_POLICY,
                 self.get_policy_with_secrets(self.pipeline_config.source.oauth_secret_name),
             ]
-            if llm_summary_enabled:
+            if llm_model_id:
                 # Cross-region inference profiles call foundation models in other
                 # regions, so both resource types must be allowed.
                 release_role_policy_statements.append(
@@ -540,20 +539,23 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
         return {}
 
     @property
-    def release_notes_llm_summary(self) -> bool:
-        """If True, add a Bedrock-generated summary to the release PR body.
+    def release_llm_model_id(self) -> str | None:
+        """Bedrock inference profile ID for the release PR summary, or None to skip the summary.
 
-        Grants the release CodeBuild role `bedrock:InvokeModel`.
+        Setting this adds a Bedrock-generated "Summary" section above the release notes and
+        grants the release CodeBuild role `bedrock:InvokeModel`.
+        There is no default because Bedrock retires models over time and inference profile IDs
+        are specific to a region group, so each pipeline names a model its account can use.
+
+        Use an inference profile ID such as `us.anthropic.claude-haiku-4-5-20251001-v1:0`, not a
+        bare model ID: newer Claude models reject on-demand calls by model ID.
+        List the profiles in a region with `aws bedrock list-inference-profiles --region <region>`.
+
+        If the Bedrock call fails at release time, for example because the model was retired or
+        access was never enabled, the PR is still created without the summary and the CodeBuild
+        log shows "Bedrock invoke failed".
         """
-        return False
-
-    @property
-    def release_llm_model_id(self) -> str:
-        """Bedrock model ID for the release PR summary.
-
-        Must be an inference profile ID: newer Claude models reject on-demand calls by model ID.
-        """
-        return "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+        return None
 
     @property
     def source_cache(self) -> dict[str, pipelines.CodePipelineSource]:

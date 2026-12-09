@@ -133,7 +133,6 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
             json.loads(variables["CICD_RELEASE_EXTRA_SECTIONS_JSON"]),
             {"Dashboards": "- [link](https://x)"},
         )
-        self.assertEqual(variables["CICD_RELEASE_LLM_SUMMARY"], "false")
 
     def test__release_step__defaults_render_empty_optional_sections(self):
         variables = self.release_env_variables(self.synth())
@@ -142,21 +141,18 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
         self.assertEqual(variables["CICD_RELEASE_EXTRA_SECTIONS_JSON"], "{}")
         self.assertEqual(variables["CICD_RELEASE_REVIEWER"], "AllenInstitute/aibs-data-solutions")
 
-    def test__release_step__llm_summary_disabled__no_bedrock_access_or_model_id(self):
+    def test__release_step__no_llm_model_id__no_bedrock_access_or_model_id(self):
         template = self.synth()
 
         self.assertNotIn("bedrock:InvokeModel", self.release_role_actions(template))
         self.assertNotIn("CICD_RELEASE_LLM_MODEL_ID", self.release_env_variables(template))
 
-    def test__release_step__llm_summary_enabled__grants_bedrock_and_sets_model_id(self):
-        stack_cls = _pipeline_stack_cls(
-            release_notes_llm_summary=True, release_llm_model_id="us.anthropic.test-model"
-        )
+    def test__release_step__llm_model_id_set__grants_bedrock_and_sets_model_id(self):
+        stack_cls = _pipeline_stack_cls(release_llm_model_id="us.anthropic.test-model")
         template = self.synth(stack_cls)
 
         self.assertIn("bedrock:InvokeModel", self.release_role_actions(template))
         variables = self.release_env_variables(template)
-        self.assertEqual(variables["CICD_RELEASE_LLM_SUMMARY"], "true")
         self.assertEqual(variables["CICD_RELEASE_LLM_MODEL_ID"], "us.anthropic.test-model")
 
     def test__release_step__per_target_reviewers_override_default(self):
