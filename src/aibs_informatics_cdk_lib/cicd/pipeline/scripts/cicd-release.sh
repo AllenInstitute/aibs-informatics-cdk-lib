@@ -146,8 +146,7 @@ render_release_notes_body() {
         return
     fi
 
-    local previous_tag
-    previous_tag=$(resolve_previous_release_tag)
+    local previous_tag="$CICD_RELEASE_BASE_TAG"
 
     # Fall back on git log so GitHub's generate-notes doesn't auto-select a strategy
     if [[ -z "$previous_tag" ]]; then
@@ -258,9 +257,35 @@ render_extra_sections() {
 # Compose PR body
 ###################################
 
+CICD_RELEASE_BASE_TAG_MARKER_PREFIX="<!-- cicd-release:base-tag="
+
+echo "==> Checking for open Pull Requests..."
+EXISTING_PR_NUMBER=$(gh pr list -B $CICD_RELEASE_TARGET_BRANCH -L 1 | cut -f1)
+
+PREVIOUS_BODY=""
+if [[ -n $EXISTING_PR_NUMBER ]]; then
+    echo "==> Pull Request already exists ($EXISTING_PR_NUMBER)."
+    # PR history capped at one level to avoid quadratic blowup in PR body size
+    PREVIOUS_BODY=$(gh pr view "$EXISTING_PR_NUMBER" --json body | jq -r '.body' | tr -d '\r')
+    PREVIOUS_BODY=$(awk '/<!-- cicd-release:history-below -->/{exit} {print}' <<< "$PREVIOUS_BODY")
+fi
+
+# Pin the notes range start for the life of an open PR. Every run pushes a new
+# tag, so re-resolving on update would drop changes listed by earlier runs.
+if [[ -n $EXISTING_PR_NUMBER ]] \
+    && base_tag_marker=$(grep -m1 -F "$CICD_RELEASE_BASE_TAG_MARKER_PREFIX" <<< "$PREVIOUS_BODY"); then
+    CICD_RELEASE_BASE_TAG=${base_tag_marker#"$CICD_RELEASE_BASE_TAG_MARKER_PREFIX"}
+    CICD_RELEASE_BASE_TAG=${CICD_RELEASE_BASE_TAG%" -->"}
+    echo "==> Using base tag pinned in PR $EXISTING_PR_NUMBER: '${CICD_RELEASE_BASE_TAG}'"
+else
+    CICD_RELEASE_BASE_TAG=$(resolve_previous_release_tag)
+    echo "==> Resolved base tag: '${CICD_RELEASE_BASE_TAG}'"
+fi
+
 RELEASE_NOTES_BODY=$(render_release_notes_body)
 
 {
+    echo "${CICD_RELEASE_BASE_TAG_MARKER_PREFIX}${CICD_RELEASE_BASE_TAG} -->"
     render_header
     render_llm_summary "$RELEASE_NOTES_BODY"
     echo "## Release Notes"
@@ -274,15 +299,9 @@ RELEASE_NOTES_BODY=$(render_release_notes_body)
 } > "$CICD_RELEASE_PR_MESSAGE_FILE"
 
 
-echo "==> Checking for open Pull Requests..."
-EXISTING_PR_NUMBER=$(gh pr list -B $CICD_RELEASE_TARGET_BRANCH -L 1 | cut -f1)
+if [[ -n $EXISTING_PR_NUMBER ]]; then
+    echo "==> Updating Pull Request $EXISTING_PR_NUMBER"
 
-if [[ ! -z $EXISTING_PR_NUMBER ]]; then
-    echo "==> Pull Request already exists ($EXISTING_PR_NUMBER). Updating..."
-
-    # PR history capped at one level to avoid quadratic blowup in PR body size
-    PREVIOUS_BODY=$(gh pr view "$EXISTING_PR_NUMBER" --json body | jq -r '.body')
-    PREVIOUS_BODY=$(awk '/<!-- cicd-release:history-below -->/{exit} {print}' <<< "$PREVIOUS_BODY")
     {
         echo ""
         echo "<!-- cicd-release:history-below -->"
@@ -290,7 +309,7 @@ if [[ ! -z $EXISTING_PR_NUMBER ]]; then
         echo "# Previous Revision"
         echo "---"
         echo ""
-        printf '%s\n' "$PREVIOUS_BODY"
+        grep -vF "$CICD_RELEASE_BASE_TAG_MARKER_PREFIX" <<< "$PREVIOUS_BODY"
     } >> "$CICD_RELEASE_PR_MESSAGE_FILE"
 
     gh pr edit $EXISTING_PR_NUMBER \
