@@ -17,6 +17,7 @@ from aws_cdk import aws_batch as batch
 from aws_cdk import aws_ec2 as ec2
 from aws_cdk import aws_efs as efs
 from aws_cdk import aws_iam as iam
+from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as s3
 
 from aibs_informatics_cdk_lib.common.aws.iam_utils import (
@@ -25,6 +26,9 @@ from aibs_informatics_cdk_lib.common.aws.iam_utils import (
     batch_policy_statement,
 )
 from aibs_informatics_cdk_lib.constructs_.base import EnvBaseConstruct
+from aibs_informatics_cdk_lib.constructs_.batch.container_insights import (
+    ContainerInsightsLogRetention,
+)
 from aibs_informatics_cdk_lib.constructs_.batch.launch_template import IBatchLaunchTemplateBuilder
 from aibs_informatics_cdk_lib.constructs_.batch.types import IBatchEnvironmentDescriptor
 from aibs_informatics_cdk_lib.constructs_.efs.file_system import (
@@ -337,6 +341,13 @@ class BatchEnvironmentConfig:
             the CloudFormation ``EcsSettings.ContainerInsights`` property, which takes these
             values. Defaults to None, which leaves the setting (and the account default)
             untouched.
+        container_insights_log_retention (Optional[logs.RetentionDays]): Retention for the
+            compute environment's Container Insights performance log group,
+            ``/aws/ecs/containerinsights/<cluster>/performance``, which ECS creates with a
+            1-day retention. Setting it adds a custom resource that looks up the ECS cluster
+            at deploy time (see ``ContainerInsightsLogRetention``). Requires
+            ``container_insights`` to be ``ENABLED`` or ``ENHANCED``. Defaults to None, which
+            leaves the retention untouched.
     """
 
     allocation_strategy: batch.AllocationStrategy | None
@@ -347,8 +358,17 @@ class BatchEnvironmentConfig:
     maxv_cpus: int | None = DEFAULT_MAXV_CPUS
     minv_cpus: int | None = DEFAULT_MINV_CPUS
     container_insights: Literal["ENABLED", "ENHANCED", "DISABLED"] | None = None
+    container_insights_log_retention: logs.RetentionDays | None = None
 
     def __post_init__(self):
+        if self.container_insights_log_retention is not None and self.container_insights not in (
+            "ENABLED",
+            "ENHANCED",
+        ):
+            raise ValueError(
+                "container_insights_log_retention requires container_insights to be "
+                f"ENABLED or ENHANCED, got {self.container_insights!r}"
+            )
         self.maxv_cpus = min(DEFAULT_MAXV_CPUS, max(1, self.maxv_cpus or DEFAULT_MAXV_CPUS))
         self.minv_cpus = min(1, max(0, self.minv_cpus or DEFAULT_MINV_CPUS))
         if self.use_fargate:
@@ -417,6 +437,13 @@ class BatchEnvironment(EnvBaseConstruct):
         compute_environment = self.create_compute_environment()
         if self.config.container_insights:
             self.set_container_insights(compute_environment, self.config.container_insights)
+        if self.config.container_insights_log_retention is not None:
+            ContainerInsightsLogRetention(
+                self,
+                f"{self.descriptor.get_name()}-container-insights-log-retention",
+                compute_environment=compute_environment,
+                retention=self.config.container_insights_log_retention,
+            )
         compute_env = batch.OrderedComputeEnvironment(
             compute_environment=compute_environment, order=1
         )
