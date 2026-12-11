@@ -84,8 +84,8 @@ git push --set-upstream --force origin $CICD_RELEASE_CANDIDATE_BRANCH
 CICD_RELEASE_DATE=$(date '+%Y-%m-%d')
 CICD_RELEASE_PR_TITLE="Release $CICD_RELEASE_SOURCE_ENV_TYPE -> $CICD_RELEASE_TARGET_ENV_TYPE ($CICD_RELEASE_DATE)"
 
-# Release tags chain each promotion to the next: this run's tag becomes the
-# `previous_tag_name` for the next promotion's generated release notes.
+# Every run tags its promoted commit. A release PR's notes start from the
+# newest tag included in the last merged release PR.
 CICD_RELEASE_TAG_NAMESPACE="cicd-release/$CICD_RELEASE_TARGET_BRANCH"
 CICD_RELEASE_NEW_TAG="$CICD_RELEASE_TAG_NAMESPACE/$CICD_RELEASE_DATE-$CICD_RELEASE_GIT_SHORT_COMMIT"
 
@@ -109,15 +109,20 @@ render_header() {
 EOF
 }
 
-# Anchored on the source commit, not the target branch, because squash and
-# rebase merges rewrite target history but the source branch only moves forward.
-# Excludes this run's own tag in case a same-day re-run already pushed it.
+# Based on what the last merged release PR shipped, so tags from runs whose PR
+# was closed unmerged are skipped and the base stays fixed while a PR is open.
+# Only one PR per head and base can be open, so the newest merged one is the
+# last release. Its head is a source commit, which squash and rebase merges
+# leave intact.
 resolve_previous_release_tag() {
-    git tag --list "$CICD_RELEASE_TAG_NAMESPACE/*" \
-        --merged "$CICD_RELEASE_SOURCE_COMMIT" \
-        --sort=-creatordate 2>/dev/null \
-        | grep -vxF "$CICD_RELEASE_NEW_TAG" \
-        | head -n1
+    local last_released_commit
+    last_released_commit=$(gh pr list --state merged \
+        --base "$CICD_RELEASE_TARGET_BRANCH" \
+        --head "$CICD_RELEASE_CANDIDATE_BRANCH" \
+        --limit 1 --json headRefOid --jq '.[0].headRefOid // empty' 2>/dev/null)
+    [[ -n "$last_released_commit" ]] || return 0
+    git describe --tags --abbrev=0 --match "$CICD_RELEASE_TAG_NAMESPACE/*" \
+        "$last_released_commit" 2>/dev/null
 }
 
 # Fallback used whenever GitHub's generate-notes endpoint can't be reached
@@ -139,7 +144,7 @@ render_release_notes_body() {
     if [[ -z "$CICD_RELEASE_REPOSITORY" ]]; then
         echo "_Repository not configured; falling back to git log:_"
         echo
-        render_release_notes_git_log ""
+        render_release_notes_git_log "$CICD_RELEASE_BASE_TAG"
         return
     fi
 
@@ -254,35 +259,12 @@ render_extra_sections() {
 # Compose PR body
 ###################################
 
-CICD_RELEASE_BASE_TAG_MARKER_PREFIX="<!-- cicd-release:base-tag="
-
-echo "==> Checking for open Pull Requests..."
-EXISTING_PR_NUMBER=$(gh pr list -B $CICD_RELEASE_TARGET_BRANCH -L 1 | cut -f1)
-
-PREVIOUS_BODY=""
-if [[ -n $EXISTING_PR_NUMBER ]]; then
-    echo "==> Pull Request already exists ($EXISTING_PR_NUMBER)."
-    # PR history capped at one level to avoid quadratic blowup in PR body size
-    PREVIOUS_BODY=$(gh pr view "$EXISTING_PR_NUMBER" --json body | jq -r '.body' | tr -d '\r')
-    PREVIOUS_BODY=$(awk '/<!-- cicd-release:history-below -->/{exit} {print}' <<< "$PREVIOUS_BODY")
-fi
-
-# Pin the notes range start for the life of an open PR. Every run pushes a new
-# tag, so re-resolving on update would drop changes listed by earlier runs.
-if [[ -n $EXISTING_PR_NUMBER ]] \
-    && base_tag_marker=$(grep -m1 -F "$CICD_RELEASE_BASE_TAG_MARKER_PREFIX" <<< "$PREVIOUS_BODY"); then
-    CICD_RELEASE_BASE_TAG=${base_tag_marker#"$CICD_RELEASE_BASE_TAG_MARKER_PREFIX"}
-    CICD_RELEASE_BASE_TAG=${CICD_RELEASE_BASE_TAG%" -->"}
-    echo "==> Using base tag pinned in PR $EXISTING_PR_NUMBER: '${CICD_RELEASE_BASE_TAG}'"
-else
-    CICD_RELEASE_BASE_TAG=$(resolve_previous_release_tag)
-    echo "==> Resolved base tag: '${CICD_RELEASE_BASE_TAG}'"
-fi
+CICD_RELEASE_BASE_TAG=$(resolve_previous_release_tag)
+echo "==> Release notes base tag: '${CICD_RELEASE_BASE_TAG}'"
 
 RELEASE_NOTES_BODY=$(render_release_notes_body)
 
 {
-    echo "${CICD_RELEASE_BASE_TAG_MARKER_PREFIX}${CICD_RELEASE_BASE_TAG} -->"
     render_header
     render_llm_summary "$RELEASE_NOTES_BODY"
     echo "## Release Notes"
@@ -296,9 +278,15 @@ RELEASE_NOTES_BODY=$(render_release_notes_body)
 } > "$CICD_RELEASE_PR_MESSAGE_FILE"
 
 
-if [[ -n $EXISTING_PR_NUMBER ]]; then
-    echo "==> Updating Pull Request $EXISTING_PR_NUMBER"
+echo "==> Checking for open Pull Requests..."
+EXISTING_PR_NUMBER=$(gh pr list -B $CICD_RELEASE_TARGET_BRANCH -L 1 | cut -f1)
 
+if [[ ! -z $EXISTING_PR_NUMBER ]]; then
+    echo "==> Pull Request already exists ($EXISTING_PR_NUMBER). Updating..."
+
+    # PR history capped at one level to avoid quadratic blowup in PR body size
+    PREVIOUS_BODY=$(gh pr view "$EXISTING_PR_NUMBER" --json body | jq -r '.body')
+    PREVIOUS_BODY=$(awk '/<!-- cicd-release:history-below -->/{exit} {print}' <<< "$PREVIOUS_BODY")
     {
         echo ""
         echo "<!-- cicd-release:history-below -->"
@@ -306,7 +294,7 @@ if [[ -n $EXISTING_PR_NUMBER ]]; then
         echo "# Previous Revision"
         echo "---"
         echo ""
-        grep -vF "$CICD_RELEASE_BASE_TAG_MARKER_PREFIX" <<< "$PREVIOUS_BODY"
+        printf '%s\n' "$PREVIOUS_BODY"
     } >> "$CICD_RELEASE_PR_MESSAGE_FILE"
 
     gh pr edit $EXISTING_PR_NUMBER \
