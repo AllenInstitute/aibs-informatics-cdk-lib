@@ -1,5 +1,6 @@
 import base64
 import functools
+import json
 import logging
 from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
@@ -9,7 +10,7 @@ from typing import Generic, Optional, TypeVar, cast
 
 import aws_cdk as cdk
 import constructs
-from aibs_informatics_core.env import EnvBase
+from aibs_informatics_core.env import EnvBase, EnvType
 from aws_cdk import aws_codepipeline as aws_codepipeline
 from aws_cdk import aws_codepipeline_actions, pipelines
 from aws_cdk import aws_codestarnotifications as codestarnotifications
@@ -172,14 +173,32 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
             )
 
             return build_stage
+    ```
 
+    The following steps are available for pipelines inheriting from this class:
+        promotion_stage:    A stage that is added after all other stages. This stage
+                            is used to promote the deployment to another environment.
+        notifications:      A notification topic that is used to send notifications. You can
+                            enable notifications for pipeline failures and successes. This
+                            can be configured in the `pipeline_config.notifications` attribute.
 
-        The following steps are available for pipelines inheriting from this class:
-            promotion_stage:    A stage that is added after all other stages. This stage
-                                is used to promote the deployment to another environment.
-            notifications:      A notification topic that is used to send notifications. You can
-                                enable notifications for pipeline failures and successes. This
-                                can be configured in the `pipeline_config.notifications` attribute.
+    Release PR customization:
+        The promotion stage's release PR can be customized by overriding these properties.
+        Per-target mappings are keyed by the promotion target's `EnvType`.
+
+            default_release_reviewers:  Reviewers used when `release_reviewers` has no entry.
+            release_reviewers:          Per-target reviewers.
+            release_checklists:         Per-target checklist items.
+            release_extra_sections:     Per-target extra sections (heading to markdown body).
+            release_llm_model_id:       Bedrock inference profile ID. Set it to add a
+                                        Bedrock-generated summary; None (default) skips it.
+
+    ```python
+    class MyPipelineStack(BasePipelineStack):
+        @property
+        def release_checklists(self) -> Mapping[EnvType, Sequence[str]]:
+            return {EnvType.PROD: ["Notified on-call", "Confirmed rollback plan"]}
+    ```
     """
 
     def __init__(
@@ -269,6 +288,56 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                 promotion_target_env_type
             ).pipeline
             assert promotion_target_pipeline_config is not None
+
+            checklist_items = self.release_checklists.get(promotion_target_env_type, [])
+            extra_sections = self.release_extra_sections.get(promotion_target_env_type, {})
+            llm_model_id = self.release_llm_model_id
+            reviewers = self.release_reviewers.get(
+                promotion_target_env_type, self.default_release_reviewers
+            )
+
+            release_env_variables = {
+                "CICD_RELEASE_REVIEWER": ",".join(reviewers),
+                "CICD_RELEASE_SOURCE_ENV_TYPE": source_env_type,
+                "CICD_RELEASE_TARGET_ENV_TYPE": promotion_target_env_type,
+                "CICD_RELEASE_TARGET_BRANCH": promotion_target_pipeline_config.source.branch,
+                "CICD_RELEASE_REPOSITORY": pipeline_config.source.repository,
+                "CICD_RELEASE_CHECKLIST": "\n".join(checklist_items),
+                "CICD_RELEASE_EXTRA_SECTIONS_JSON": json.dumps(dict(extra_sections)),
+            }
+            if llm_model_id:
+                release_env_variables["CICD_RELEASE_LLM_MODEL_ID"] = llm_model_id
+
+            release_role_policy_statements = [
+                CODE_BUILD_IAM_POLICY,
+                self.get_policy_with_secrets(self.pipeline_config.source.oauth_secret_name),
+            ]
+            if llm_model_id:
+                # Cross-region inference profiles call foundation models in other
+                # regions, so foundation models are allowed in every region.
+                release_role_policy_statements.append(
+                    iam.PolicyStatement(
+                        effect=iam.Effect.ALLOW,
+                        actions=["bedrock:InvokeModel"],
+                        resources=[
+                            build_arn(
+                                service="bedrock",
+                                resource_type="inference-profile",
+                                resource_delim="/",
+                                resource_id="*",
+                            ),
+                            build_arn(
+                                service="bedrock",
+                                resource_type="foundation-model",
+                                resource_delim="/",
+                                resource_id="*",
+                                region="*",
+                                account="",
+                            ),
+                        ],
+                    )
+                )
+
             create_pull_request_step = pipelines.CodeBuildStep(
                 "CreateReleasePullRequest",
                 input=self.get_pipeline_source(pipeline_config.source),
@@ -280,12 +349,7 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                     {
                         "env": {
                             "shell": "bash",
-                            "variables": {
-                                "CICD_RELEASE_REVIEWER": "AllenInstitute/marmot",
-                                "CICD_RELEASE_SOURCE_ENV_TYPE": source_env_type,
-                                "CICD_RELEASE_TARGET_ENV_TYPE": promotion_target_env_type,
-                                "CICD_RELEASE_TARGET_BRANCH": promotion_target_pipeline_config.source.branch,  # noqa: E501
-                            },
+                            "variables": release_env_variables,
                             # https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html#build-spec.env.secrets-manager
                             "secrets-manager": {
                                 "GITHUB_TOKEN": pipeline_config.source.oauth_secret_name,
@@ -369,10 +433,7 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                     # Run the release script
                     "bash $RELEASE_SCRIPT_PATH",
                 ],
-                role_policy_statements=[
-                    CODE_BUILD_IAM_POLICY,
-                    self.get_policy_with_secrets(self.pipeline_config.source.oauth_secret_name),
-                ],
+                role_policy_statements=release_role_policy_statements,
             )
             # Add dependencies to all other "post" steps
             if promote_wave.post:
@@ -454,6 +515,48 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
     @property
     def custom_codebuild_environment_variables(self) -> Mapping[str, BuildEnvironmentVariable]:
         return {}
+
+    @property
+    def default_release_reviewers(self) -> Sequence[str]:
+        """Reviewers for the release PR when `release_reviewers` has no entry for the target."""
+        return ["AllenInstitute/aibs-data-solutions"]
+
+    @property
+    def release_reviewers(self) -> Mapping[EnvType, Sequence[str]]:
+        """Release PR reviewers by promotion target, as GitHub logins or `org/team` slugs."""
+        return {}
+
+    @property
+    def release_checklists(self) -> Mapping[EnvType, Sequence[str]]:
+        """Release PR checklist items by promotion target.
+
+        The Checklist section is omitted when the target has no entry.
+        """
+        return {}
+
+    @property
+    def release_extra_sections(self) -> Mapping[EnvType, Mapping[str, str]]:
+        """Extra release PR sections by promotion target, as a heading to markdown body mapping."""
+        return {}
+
+    @property
+    def release_llm_model_id(self) -> str | None:
+        """Bedrock inference profile ID for the release PR summary, or None to skip the summary.
+
+        Setting this adds a Bedrock-generated "Summary" section above the release notes and
+        grants the release CodeBuild role `bedrock:InvokeModel`.
+        There is no default because Bedrock retires models over time and inference profile IDs
+        are specific to a region group, so each pipeline names a model its account can use.
+
+        Use an inference profile ID such as `us.anthropic.claude-haiku-4-5-20251001-v1:0`, not a
+        bare model ID: newer Claude models reject on-demand calls by model ID.
+        List the profiles in a region with `aws bedrock list-inference-profiles --region <region>`.
+
+        If the Bedrock call fails at release time, for example because the model was retired or
+        access was never enabled, the PR is still created without the summary and the CodeBuild
+        log shows "Bedrock invoke failed".
+        """
+        return None
 
     @property
     def source_cache(self) -> dict[str, pipelines.CodePipelineSource]:
