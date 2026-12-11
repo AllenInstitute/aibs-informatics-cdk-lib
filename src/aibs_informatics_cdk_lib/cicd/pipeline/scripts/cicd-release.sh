@@ -297,9 +297,12 @@ if [[ ! -z $EXISTING_PR_NUMBER ]]; then
         printf '%s\n' "$PREVIOUS_BODY"
     } >> "$CICD_RELEASE_PR_MESSAGE_FILE"
 
-    gh pr edit $EXISTING_PR_NUMBER \
+    if ! gh pr edit $EXISTING_PR_NUMBER \
         --title "$CICD_RELEASE_PR_TITLE" \
-        --body-file $CICD_RELEASE_PR_MESSAGE_FILE
+        --body-file $CICD_RELEASE_PR_MESSAGE_FILE; then
+        echo "==! Failed to update Pull Request $EXISTING_PR_NUMBER. EXITING" >&2
+        exit 1
+    fi
 
 else
 
@@ -311,11 +314,14 @@ else
         reviewer_args=(--reviewer "$CICD_RELEASE_REVIEWER")
     fi
 
-    gh pr create \
+    if ! gh pr create \
         --base $CICD_RELEASE_TARGET_BRANCH \
         --title "$CICD_RELEASE_PR_TITLE" \
         --body-file "$CICD_RELEASE_PR_MESSAGE_FILE" \
-        "${reviewer_args[@]}"
+        "${reviewer_args[@]}"; then
+        echo "==! Failed to create Pull Request. EXITING" >&2
+        exit 1
+    fi
 fi
 
 
