@@ -279,7 +279,7 @@ RELEASE_NOTES_BODY=$(render_release_notes_body)
 
 
 echo "==> Checking for open Pull Requests..."
-EXISTING_PR_NUMBER=$(gh pr list -B $CICD_RELEASE_TARGET_BRANCH -L 1 | cut -f1)
+EXISTING_PR_NUMBER=$(gh pr list -B $CICD_RELEASE_TARGET_BRANCH --head "$CICD_RELEASE_CANDIDATE_BRANCH" -L 1 | cut -f1)
 
 if [[ ! -z $EXISTING_PR_NUMBER ]]; then
     echo "==> Pull Request already exists ($EXISTING_PR_NUMBER). Updating..."
