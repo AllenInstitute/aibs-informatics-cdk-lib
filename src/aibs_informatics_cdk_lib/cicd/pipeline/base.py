@@ -314,7 +314,7 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
             ]
             if llm_model_id:
                 # Cross-region inference profiles call foundation models in other
-                # regions, so both resource types must be allowed.
+                # regions, so foundation models are allowed in every region.
                 release_role_policy_statements.append(
                     iam.PolicyStatement(
                         effect=iam.Effect.ALLOW,
@@ -331,6 +331,7 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                                 resource_type="foundation-model",
                                 resource_delim="/",
                                 resource_id="*",
+                                region="*",
                                 account="",
                             ),
                         ],

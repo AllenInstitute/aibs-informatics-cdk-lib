@@ -102,17 +102,22 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
     def release_env_variables(self, template: Template) -> dict[str, str]:
         return self.find_release_project(template)[1]["env"]["variables"]
 
-    def release_role_actions(self, template: Template) -> set[str]:
+    def release_role_statements(self, template: Template) -> list[dict[str, Any]]:
         logical_id, _ = self.find_release_project(template)
         project = template.find_resources("AWS::CodeBuild::Project")[logical_id]
         role_id = project["Properties"]["ServiceRole"]["Fn::GetAtt"][0]
+        return [
+            statement
+            for policy in template.find_resources("AWS::IAM::Policy").values()
+            if {"Ref": role_id} in policy["Properties"]["Roles"]
+            for statement in policy["Properties"]["PolicyDocument"]["Statement"]
+        ]
+
+    def release_role_actions(self, template: Template) -> set[str]:
         actions: set[str] = set()
-        for policy in template.find_resources("AWS::IAM::Policy").values():
-            if {"Ref": role_id} not in policy["Properties"]["Roles"]:
-                continue
-            for statement in policy["Properties"]["PolicyDocument"]["Statement"]:
-                action = statement["Action"]
-                actions.update([action] if isinstance(action, str) else action)
+        for statement in self.release_role_statements(template):
+            action = statement["Action"]
+            actions.update([action] if isinstance(action, str) else action)
         return actions
 
     def test__release_step__env_variables_are_plain_strings(self):
@@ -154,6 +159,17 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
         self.assertIn("bedrock:InvokeModel", self.release_role_actions(template))
         variables = self.release_env_variables(template)
         self.assertEqual(variables["CICD_RELEASE_LLM_MODEL_ID"], "us.anthropic.test-model")
+
+    def test__release_step__llm_model_id_set__allows_foundation_models_in_any_region(self):
+        stack_cls = _pipeline_stack_cls(release_llm_model_id="us.anthropic.test-model")
+        bedrock_statements = [
+            statement
+            for statement in self.release_role_statements(self.synth(stack_cls))
+            if statement["Action"] == "bedrock:InvokeModel"
+        ]
+
+        self.assertEqual(len(bedrock_statements), 1)
+        self.assertIn("arn:aws:bedrock:*::foundation-model/*", bedrock_statements[0]["Resource"])
 
     def test__release_step__per_target_reviewers_override_default(self):
         stack_cls = _pipeline_stack_cls(
