@@ -247,7 +247,7 @@ render_extra_sections() {
     [[ "$CICD_RELEASE_EXTRA_SECTIONS_JSON" == "{}" ]] && return 0
 
     local headings
-    headings=$(jq -r 'keys[]' <<< "$CICD_RELEASE_EXTRA_SECTIONS_JSON" 2>/dev/null) || return 0
+    headings=$(jq -r 'keys_unsorted[]' <<< "$CICD_RELEASE_EXTRA_SECTIONS_JSON" 2>/dev/null) || return 0
 
     while IFS= read -r heading; do
         [[ -n "$heading" ]] || continue
