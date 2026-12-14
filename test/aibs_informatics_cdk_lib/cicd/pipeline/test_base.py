@@ -1,10 +1,13 @@
 import json
+import re
+from pathlib import Path
 from typing import Any
 
 from aibs_informatics_core.env import EnvBase, EnvType
 from aws_cdk import pipelines
 from aws_cdk.assertions import Template
 
+import aibs_informatics_cdk_lib.cicd.pipeline as pipeline_package
 from aibs_informatics_cdk_lib.cicd.pipeline.base import BasePipelineStack
 from aibs_informatics_cdk_lib.project.config import (
     CodePipelineBuildConfig,
@@ -19,6 +22,18 @@ from aibs_informatics_cdk_lib.project.config import (
 from test.aibs_informatics_cdk_lib.base import CdkBaseTest
 
 RELEASE_STEP_BRANCH_VAR = "CICD_RELEASE_TARGET_BRANCH"
+RELEASE_SCRIPT = Path(pipeline_package.__file__).parent / "scripts" / "cicd-release.sh"
+
+
+def _release_script_inputs() -> set[str]:
+    """Returns the CICD_RELEASE_* variables the release script reads but never assigns."""
+    lines = RELEASE_SCRIPT.read_text().splitlines()
+    code = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+    referenced = set(re.findall(r"\$\{?(CICD_RELEASE_\w+)", code))
+    assigned = set(
+        re.findall(r"^\s*(?:export\s+|local\s+)?(CICD_RELEASE_\w+)=", code, re.MULTILINE)
+    )
+    return referenced - assigned
 
 
 class _PipelineStack(BasePipelineStack[StageConfig, GlobalConfig]):
@@ -146,11 +161,11 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
         self.assertEqual(variables["CICD_RELEASE_EXTRA_SECTIONS_JSON"], "{}")
         self.assertEqual(variables["CICD_RELEASE_REVIEWER"], "AllenInstitute/aibs-data-solutions")
 
-    def test__release_step__no_llm_model_id__no_bedrock_access_or_model_id(self):
+    def test__release_step__no_llm_model_id__no_bedrock_access_and_empty_model_id(self):
         template = self.synth()
 
         self.assertNotIn("bedrock:InvokeModel", self.release_role_actions(template))
-        self.assertNotIn("CICD_RELEASE_LLM_MODEL_ID", self.release_env_variables(template))
+        self.assertEqual(self.release_env_variables(template)["CICD_RELEASE_LLM_MODEL_ID"], "")
 
     def test__release_step__llm_model_id_set__grants_bedrock_and_sets_model_id(self):
         stack_cls = _pipeline_stack_cls(release_llm_model_id="us.anthropic.test-model")
@@ -188,6 +203,12 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
         variables = self.release_env_variables(self.synth(stack_cls))
 
         self.assertEqual(variables["CICD_RELEASE_REVIEWER"], "AllenInstitute/default-team")
+
+    def test__release_script__inputs_match_buildspec_variables(self):
+        # The script runs with `set -u`, so every input it reads must always be set.
+        variables = self.release_env_variables(self.synth())
+
+        self.assertEqual(_release_script_inputs(), set(variables))
 
     def test__release_step__absent_when_env_not_in_stage_promotions(self):
         template = self.synth(stage_promotions={EnvType.TEST: EnvType.PROD})

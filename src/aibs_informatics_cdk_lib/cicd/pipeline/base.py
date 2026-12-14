@@ -304,9 +304,8 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                 "CICD_RELEASE_REPOSITORY": pipeline_config.source.repository,
                 "CICD_RELEASE_CHECKLIST": "\n".join(checklist_items),
                 "CICD_RELEASE_EXTRA_SECTIONS_JSON": json.dumps(dict(extra_sections)),
+                "CICD_RELEASE_LLM_MODEL_ID": llm_model_id or "",
             }
-            if llm_model_id:
-                release_env_variables["CICD_RELEASE_LLM_MODEL_ID"] = llm_model_id
 
             release_role_policy_statements = [
                 CODE_BUILD_IAM_POLICY,

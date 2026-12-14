@@ -8,6 +8,9 @@
 #
 # Input Environment Variables:
 #
+#   All are required, because the script runs with `set -u`. An empty value
+#   turns an optional section off.
+#
 #   CICD_RELEASE_SOURCE_ENV_TYPE:
 #       Environment Type of source branch
 #   CICD_RELEASE_TARGET_ENV_TYPE:
@@ -19,13 +22,13 @@
 #   CICD_RELEASE_REPOSITORY:
 #       Source repository in owner/repo format (used for GitHub API calls)
 #   CICD_RELEASE_CHECKLIST:
-#       Newline-separated checklist items (optional). When empty, no
-#       Checklist section is rendered.
+#       Newline-separated checklist items. When empty, no Checklist section
+#       is rendered.
 #   CICD_RELEASE_EXTRA_SECTIONS_JSON:
 #       JSON object mapping section-heading -> markdown-body for extra
-#       PR-body sections (optional).
+#       PR-body sections. "{}" or empty renders none.
 #   CICD_RELEASE_LLM_MODEL_ID:
-#       Bedrock inference profile ID (optional). When set, prepend a
+#       Bedrock inference profile ID. When non-empty, prepend a
 #       Bedrock-generated summary above the release notes.
 #
 # Derived Variables:
@@ -37,6 +40,8 @@
 
 ###################################
 
+# Fail on unset variables, so a renamed or misspelled input is not read as empty.
+set -u
 
 export CICD_RELEASE_SOURCE_COMMIT=$CODEBUILD_RESOLVED_SOURCE_VERSION
 export CICD_RELEASE_CANDIDATE_BRANCH="candidate/$CICD_RELEASE_TARGET_BRANCH"
@@ -309,6 +314,7 @@ else
     echo "==> Creating new Pull Request"
 
     # Only pass --reviewer when reviewers are configured; gh errors on an empty value.
+    # The array expansion below is safe under `set -u` in bash older than 4.4.
     reviewer_args=()
     if [[ -n "$CICD_RELEASE_REVIEWER" ]]; then
         reviewer_args=(--reviewer "$CICD_RELEASE_REVIEWER")
@@ -318,7 +324,7 @@ else
         --base $CICD_RELEASE_TARGET_BRANCH \
         --title "$CICD_RELEASE_PR_TITLE" \
         --body-file "$CICD_RELEASE_PR_MESSAGE_FILE" \
-        "${reviewer_args[@]}"; then
+        ${reviewer_args[@]+"${reviewer_args[@]}"}; then
         echo "==! Failed to create Pull Request. EXITING" >&2
         exit 1
     fi
