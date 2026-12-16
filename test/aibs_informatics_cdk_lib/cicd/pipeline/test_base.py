@@ -12,6 +12,7 @@ from aibs_informatics_cdk_lib.cicd.pipeline.base import BasePipelineStack
 from aibs_informatics_cdk_lib.project.config import (
     CodePipelineBuildConfig,
     CodePipelineNotificationsConfig,
+    CodePipelineReleaseConfig,
     CodePipelineSourceConfig,
     Env,
     GlobalConfig,
@@ -49,41 +50,45 @@ class _PipelineStack(BasePipelineStack[StageConfig, GlobalConfig]):
         )
 
 
-def _pipeline_stack_cls(**overrides: Any) -> type[_PipelineStack]:
-    """Returns a subclass whose named properties return the given values."""
-    props = {name: property(lambda self, v=value: v) for name, value in overrides.items()}
-    return type("CustomPipelineStack", (_PipelineStack,), props)
+def _project_config(
+    stage_promotions: dict[EnvType, EnvType],
+    default_release: dict[str, Any] | None = None,
+    release_overrides: dict[EnvType, dict[str, Any]] | None = None,
+) -> ProjectConfig:
+    """Builds a dev/prod project config.
 
-
-def _project_config(stage_promotions: dict[EnvType, EnvType]) -> ProjectConfig:
+    `default_release` sets `default_config.pipeline.release`, which is left unset when None.
+    `release_overrides` sets `pipeline.release` in a stage's `default_config_overrides`.
+    """
+    overrides: dict[EnvType, dict[str, Any]] = {
+        EnvType.DEV: {},
+        EnvType.PROD: {"env": {"env_type": "prod"}, "pipeline": {"source": {"branch": "main"}}},
+    }
+    for env_type, release in (release_overrides or {}).items():
+        overrides[env_type].setdefault("pipeline", {})["release"] = release
+    pipeline_config = PipelineConfig(
+        enable=True,
+        build=CodePipelineBuildConfig(
+            ssh_key_secret_name="ssh-key",
+            docker_hub_credentials_secret_name="docker-hub",
+        ),
+        source=CodePipelineSourceConfig(
+            repository="AllenInstitute/example-repo",
+            branch="dev",
+            codestar_connection="2d4b8e0e-e3c0-4909-aaa1-50c935acd6ec",
+            oauth_secret_name="github-token",
+        ),
+        notifications=CodePipelineNotificationsConfig(slack_channel_configuration_arn=None),
+    )
+    if default_release is not None:
+        pipeline_config.release = CodePipelineReleaseConfig(**default_release)
     return ProjectConfig(
         global_config=GlobalConfig(pipeline_name="test", stage_promotions=stage_promotions),
         default_config=StageConfig(
             env=Env(env_type=EnvType.DEV, account="123456789012", region="us-west-2"),
-            pipeline=PipelineConfig(
-                enable=True,
-                build=CodePipelineBuildConfig(
-                    ssh_key_secret_name="ssh-key",
-                    docker_hub_credentials_secret_name="docker-hub",
-                ),
-                source=CodePipelineSourceConfig(
-                    repository="AllenInstitute/example-repo",
-                    branch="dev",
-                    codestar_connection="2d4b8e0e-e3c0-4909-aaa1-50c935acd6ec",
-                    oauth_secret_name="github-token",
-                ),
-                notifications=CodePipelineNotificationsConfig(
-                    slack_channel_configuration_arn=None
-                ),
-            ),
+            pipeline=pipeline_config,
         ),
-        default_config_overrides={
-            EnvType.DEV: {},
-            EnvType.PROD: {
-                "env": {"env_type": "prod"},
-                "pipeline": {"source": {"branch": "main"}},
-            },
-        },
+        default_config_overrides=overrides,
     )
 
 
@@ -94,14 +99,14 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
 
     def synth(
         self,
-        stack_cls: type[_PipelineStack] = _PipelineStack,
         stage_promotions: dict[EnvType, EnvType] | None = None,
+        default_release: dict[str, Any] | None = None,
+        release_overrides: dict[EnvType, dict[str, Any]] | None = None,
     ) -> Template:
         if stage_promotions is None:
             stage_promotions = {EnvType.DEV: EnvType.PROD}
-        stack = stack_cls(
-            self.app, "pipeline-stack", self.env_base, _project_config(stage_promotions)
-        )
+        config = _project_config(stage_promotions, default_release, release_overrides)
+        stack = _PipelineStack(self.app, "pipeline-stack", self.env_base, config)
         return self.get_template(stack)
 
     def find_release_project(self, template: Template) -> tuple[str, dict[str, Any]]:
@@ -136,10 +141,13 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
         return actions
 
     def test__release_step__env_variables_are_plain_strings(self):
-        stack_cls = _pipeline_stack_cls(
-            release_checklists={EnvType.PROD: ["Notified on-call", "Confirmed rollback plan"]},
+        variables = self.release_env_variables(
+            self.synth(
+                release_overrides={
+                    EnvType.PROD: {"checklist": ["Notified on-call", "Confirmed rollback plan"]}
+                }
+            )
         )
-        variables = self.release_env_variables(self.synth(stack_cls))
 
         self.assertEqual(variables["CICD_RELEASE_SOURCE_ENV_TYPE"], "dev")
         self.assertEqual(variables["CICD_RELEASE_TARGET_ENV_TYPE"], "prod")
@@ -149,54 +157,68 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
             variables["CICD_RELEASE_CHECKLIST"], "Notified on-call\nConfirmed rollback plan"
         )
 
-    def test__release_step__defaults_render_empty_optional_sections(self):
+    def test__release_step__no_release_config__empty_values(self):
         variables = self.release_env_variables(self.synth())
 
+        self.assertEqual(variables["CICD_RELEASE_REVIEWER"], "")
         self.assertEqual(variables["CICD_RELEASE_CHECKLIST"], "")
-        self.assertEqual(variables["CICD_RELEASE_REVIEWER"], "AllenInstitute/aibs-data-solutions")
+        self.assertEqual(variables["CICD_RELEASE_LLM_MODEL_ID"], "")
 
-    def test__release_step__no_llm_model_id__no_bedrock_access_and_empty_model_id(self):
-        template = self.synth()
+    def test__release_step__no_llm_model_id__no_bedrock_access(self):
+        template = self.synth(default_release={"reviewers": ["AllenInstitute/team"]})
 
         self.assertNotIn("bedrock:InvokeModel", self.release_role_actions(template))
-        self.assertEqual(self.release_env_variables(template)["CICD_RELEASE_LLM_MODEL_ID"], "")
 
     def test__release_step__llm_model_id_set__grants_bedrock_and_sets_model_id(self):
-        stack_cls = _pipeline_stack_cls(release_llm_model_id="us.anthropic.test-model")
-        template = self.synth(stack_cls)
+        template = self.synth(
+            release_overrides={EnvType.PROD: {"llm_model_id": "us.anthropic.test-model"}}
+        )
 
         self.assertIn("bedrock:InvokeModel", self.release_role_actions(template))
         variables = self.release_env_variables(template)
         self.assertEqual(variables["CICD_RELEASE_LLM_MODEL_ID"], "us.anthropic.test-model")
 
     def test__release_step__llm_model_id_set__allows_foundation_models_in_any_region(self):
-        stack_cls = _pipeline_stack_cls(release_llm_model_id="us.anthropic.test-model")
+        template = self.synth(
+            release_overrides={EnvType.PROD: {"llm_model_id": "us.anthropic.test-model"}}
+        )
         bedrock_statements = [
             statement
-            for statement in self.release_role_statements(self.synth(stack_cls))
+            for statement in self.release_role_statements(template)
             if statement["Action"] == "bedrock:InvokeModel"
         ]
 
         self.assertEqual(len(bedrock_statements), 1)
         self.assertIn("arn:aws:bedrock:*::foundation-model/*", bedrock_statements[0]["Resource"])
 
-    def test__release_step__per_target_reviewers_override_default(self):
-        stack_cls = _pipeline_stack_cls(
-            default_release_reviewers=["AllenInstitute/default-team"],
-            release_reviewers={EnvType.PROD: ["AllenInstitute/oncall", "someone"]},
+    def test__release_step__target_override_replaces_default_reviewers(self):
+        variables = self.release_env_variables(
+            self.synth(
+                default_release={"reviewers": ["AllenInstitute/default-team"]},
+                release_overrides={
+                    EnvType.PROD: {"reviewers": ["AllenInstitute/oncall", "someone"]}
+                },
+            )
         )
-        variables = self.release_env_variables(self.synth(stack_cls))
 
         self.assertEqual(variables["CICD_RELEASE_REVIEWER"], "AllenInstitute/oncall,someone")
 
-    def test__release_step__reviewers_for_other_target_fall_back_to_default(self):
-        stack_cls = _pipeline_stack_cls(
-            default_release_reviewers=["AllenInstitute/default-team"],
-            release_reviewers={EnvType.TEST: ["AllenInstitute/oncall"]},
+    def test__release_step__target_inherits_default_release_config(self):
+        variables = self.release_env_variables(
+            self.synth(
+                default_release={"reviewers": ["AllenInstitute/default-team"], "checklist": ["x"]}
+            )
         )
-        variables = self.release_env_variables(self.synth(stack_cls))
 
         self.assertEqual(variables["CICD_RELEASE_REVIEWER"], "AllenInstitute/default-team")
+        self.assertEqual(variables["CICD_RELEASE_CHECKLIST"], "x")
+
+    def test__release_step__reads_target_stage_not_source_stage(self):
+        variables = self.release_env_variables(
+            self.synth(release_overrides={EnvType.DEV: {"reviewers": ["AllenInstitute/dev-only"]}})
+        )
+
+        self.assertEqual(variables["CICD_RELEASE_REVIEWER"], "")
 
     def test__release_script__inputs_match_buildspec_variables(self):
         # The script runs with `set -u`, so every input it reads must always be set.
