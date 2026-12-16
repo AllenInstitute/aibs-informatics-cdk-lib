@@ -30,7 +30,7 @@ from aibs_informatics_core.models.unique_ids import UniqueID
 from aibs_informatics_core.utils.file_operations import find_paths
 from aibs_informatics_core.utils.os_operations import expandvars
 from aibs_informatics_core.utils.tools.dicttools import remove_null_values
-from pydantic import BaseModel, PlainSerializer, PlainValidator, model_validator
+from pydantic import BaseModel, Field, PlainSerializer, PlainValidator, model_validator
 
 UniqueIDType = Annotated[
     UniqueID, PlainValidator(lambda x: UniqueID(x)), PlainSerializer(lambda x: str(x))
@@ -197,6 +197,35 @@ class CodePipelineNotificationsConfig(BaseModel):
         return self.notify_on_failure or self.notify_on_success
 
 
+class CodePipelineReleaseConfig(BaseModel):
+    """Configuration for the release PR that promotes a stage to its promotion target.
+
+    The promotion stage reads this from the promotion target's stage config, so
+    `default_config` sets values for every target and `default_config_overrides`
+    changes them for one target.
+
+    Attributes:
+        reviewers (List[str]): GitHub logins or `org/team` slugs requested as reviewers.
+            Defaults to none.
+        checklist (List[str]): Checklist items rendered in the PR body. The Checklist
+            section is omitted when empty.
+        llm_model_id (Optional[str]): Bedrock inference profile ID used to add a summary
+            of the release notes, or None (default) to skip the summary.
+
+    Note:
+        Use an inference profile ID such as `us.anthropic.claude-haiku-4-5-20251001-v1:0`,
+        not a bare model ID: newer Claude models reject on-demand calls by model ID.
+        There is no default model because Bedrock retires models over time and profile IDs
+        are specific to a region group. The model must be enabled in the account of the
+        pipeline that opens the release PR. If the Bedrock call fails, the PR is still
+        created without the summary.
+    """
+
+    reviewers: list[str] = Field(default_factory=list)
+    checklist: list[str] = Field(default_factory=list)
+    llm_model_id: str | None = None
+
+
 class PipelineConfig(BaseModel):
     """Complete pipeline configuration.
 
@@ -205,12 +234,15 @@ class PipelineConfig(BaseModel):
         build (CodePipelineBuildConfig): Build configuration.
         source (CodePipelineSourceConfig): Source configuration.
         notifications (CodePipelineNotificationsConfig): Notification settings.
+        release (CodePipelineReleaseConfig): Release PR settings, used when this stage
+            is a promotion target. Defaults to no reviewers, checklist, or summary.
     """
 
     enable: bool
     build: CodePipelineBuildConfig
     source: CodePipelineSourceConfig
     notifications: CodePipelineNotificationsConfig
+    release: CodePipelineReleaseConfig = Field(default_factory=CodePipelineReleaseConfig)
 
 
 class GlobalConfig(BaseModel):

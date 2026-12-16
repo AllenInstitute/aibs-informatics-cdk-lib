@@ -172,14 +172,28 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
             )
 
             return build_stage
+    ```
 
+    The following steps are available for pipelines inheriting from this class:
+        promotion_stage:    A stage that is added after all other stages. This stage
+                            is used to promote the deployment to another environment.
+        notifications:      A notification topic that is used to send notifications. You can
+                            enable notifications for pipeline failures and successes. This
+                            can be configured in the `pipeline_config.notifications` attribute.
 
-        The following steps are available for pipelines inheriting from this class:
-            promotion_stage:    A stage that is added after all other stages. This stage
-                                is used to promote the deployment to another environment.
-            notifications:      A notification topic that is used to send notifications. You can
-                                enable notifications for pipeline failures and successes. This
-                                can be configured in the `pipeline_config.notifications` attribute.
+    Release PR customization:
+        The release PR's reviewers, checklist, and optional Bedrock summary come from
+        `pipeline.release` (`CodePipelineReleaseConfig`) in the promotion target's stage
+        config. For example, in `project.yaml`:
+
+    ```yaml
+    default_config_overrides:
+      prod:
+        pipeline:
+          release:
+            reviewers: [AllenInstitute/oncall]
+            checklist: [Notified on-call, Confirmed rollback plan]
+    ```
     """
 
     def __init__(
@@ -269,6 +283,50 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                 promotion_target_env_type
             ).pipeline
             assert promotion_target_pipeline_config is not None
+
+            release_config = promotion_target_pipeline_config.release
+            llm_model_id = release_config.llm_model_id
+
+            release_env_variables = {
+                "CICD_RELEASE_REVIEWER": ",".join(release_config.reviewers),
+                "CICD_RELEASE_SOURCE_ENV_TYPE": source_env_type,
+                "CICD_RELEASE_TARGET_ENV_TYPE": promotion_target_env_type,
+                "CICD_RELEASE_TARGET_BRANCH": promotion_target_pipeline_config.source.branch,
+                "CICD_RELEASE_REPOSITORY": pipeline_config.source.repository,
+                "CICD_RELEASE_CHECKLIST": "\n".join(release_config.checklist),
+                "CICD_RELEASE_LLM_MODEL_ID": llm_model_id or "",
+            }
+
+            release_role_policy_statements = [
+                CODE_BUILD_IAM_POLICY,
+                self.get_policy_with_secrets(self.pipeline_config.source.oauth_secret_name),
+            ]
+            if llm_model_id:
+                # Cross-region inference profiles call foundation models in other
+                # regions, so foundation models are allowed in every region.
+                release_role_policy_statements.append(
+                    iam.PolicyStatement(
+                        effect=iam.Effect.ALLOW,
+                        actions=["bedrock:InvokeModel"],
+                        resources=[
+                            build_arn(
+                                service="bedrock",
+                                resource_type="inference-profile",
+                                resource_delim="/",
+                                resource_id="*",
+                            ),
+                            build_arn(
+                                service="bedrock",
+                                resource_type="foundation-model",
+                                resource_delim="/",
+                                resource_id="*",
+                                region="*",
+                                account="",
+                            ),
+                        ],
+                    )
+                )
+
             create_pull_request_step = pipelines.CodeBuildStep(
                 "CreateReleasePullRequest",
                 input=self.get_pipeline_source(pipeline_config.source),
@@ -280,12 +338,7 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                     {
                         "env": {
                             "shell": "bash",
-                            "variables": {
-                                "CICD_RELEASE_REVIEWER": "AllenInstitute/marmot",
-                                "CICD_RELEASE_SOURCE_ENV_TYPE": source_env_type,
-                                "CICD_RELEASE_TARGET_ENV_TYPE": promotion_target_env_type,
-                                "CICD_RELEASE_TARGET_BRANCH": promotion_target_pipeline_config.source.branch,  # noqa: E501
-                            },
+                            "variables": release_env_variables,
                             # https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html#build-spec.env.secrets-manager
                             "secrets-manager": {
                                 "GITHUB_TOKEN": pipeline_config.source.oauth_secret_name,
@@ -369,10 +422,7 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                     # Run the release script
                     "bash $RELEASE_SCRIPT_PATH",
                 ],
-                role_policy_statements=[
-                    CODE_BUILD_IAM_POLICY,
-                    self.get_policy_with_secrets(self.pipeline_config.source.oauth_secret_name),
-                ],
+                role_policy_statements=release_role_policy_statements,
             )
             # Add dependencies to all other "post" steps
             if promote_wave.post:

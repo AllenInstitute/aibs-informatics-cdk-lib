@@ -5,6 +5,7 @@ from aibs_informatics_cdk_lib.project.config import (
     BaseProjectConfig,
     CodePipelineBuildConfig,
     CodePipelineNotificationsConfig,
+    CodePipelineReleaseConfig,
     CodePipelineSourceConfig,
     ConfigProvider,
     Env,
@@ -100,6 +101,17 @@ def create_stage_config() -> StageConfig:
             notifications=CodePipelineNotificationsConfig(slack_channel_configuration_arn=None),
         ),
     )
+
+
+class PipelineConfigTests(BaseTest):
+    def test__release__defaults_to_empty_when_omitted(self):
+        stage_config = StageConfig.model_validate(create_stage_config().model_dump(mode="json"))
+
+        assert stage_config.pipeline is not None
+        self.assertEqual(stage_config.pipeline.release, CodePipelineReleaseConfig())
+        self.assertEqual(stage_config.pipeline.release.reviewers, [])
+        self.assertEqual(stage_config.pipeline.release.checklist, [])
+        self.assertIsNone(stage_config.pipeline.release.llm_model_id)
 
 
 class MyStageServiceConfig(BaseModel):
