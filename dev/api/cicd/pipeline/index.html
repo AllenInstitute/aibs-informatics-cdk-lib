@@ -2286,43 +2286,58 @@
 a <code>pipelines.CodePipeline</code> object. You can then add stages to the pipeline by defining
 methods that are decorated with the <code>@pipeline_stage</code> decorator.</p>
 <p>Example:</p>
-<p>```python</p>
-<p>class MyPipelineStack(BasePipelineStack):</p>
-<div class="highlight"><pre><span></span><code>@pipeline_stage(order=1, pre_steps=[...], post_steps=[...])
-def build_stage(self) -&gt; cdk.Stage:
-    # Define the steps for the build stage
-    build_steps = [
-        pipelines.CodeBuildStep(
-            &quot;Build&quot;,
-            input=self.get_pipeline_source(self.pipeline_config.source),
-            commands=[
-                &quot;echo &#39;Building the project&#39;&quot;,
-                &quot;npm install&quot;,
-                &quot;npm run build&quot;,
-            ],
-            role_policy_statements=[
-                self.get_policy_with_secrets(self.pipeline_config.source.oauth_secret_name),
-            ],
-        ),
-    ]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyPipelineStack</span><span class="p">(</span><span class="n">BasePipelineStack</span><span class="p">):</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="nd">@pipeline_stage</span><span class="p">(</span><span class="n">order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">pre_steps</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">],</span> <span class="n">post_steps</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">])</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">build_stage</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">cdk</span><span class="o">.</span><span class="n">Stage</span><span class="p">:</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>        <span class="c1"># Define the steps for the build stage</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="n">build_steps</span> <span class="o">=</span> <span class="p">[</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>            <span class="n">pipelines</span><span class="o">.</span><span class="n">CodeBuildStep</span><span class="p">(</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>                <span class="s2">&quot;Build&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>                <span class="nb">input</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_pipeline_source</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="p">),</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>                <span class="n">commands</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>                    <span class="s2">&quot;echo &#39;Building the project&#39;&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>                    <span class="s2">&quot;npm install&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>                    <span class="s2">&quot;npm run build&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>                <span class="p">],</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>                <span class="n">role_policy_statements</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>                    <span class="bp">self</span><span class="o">.</span><span class="n">get_policy_with_secrets</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">oauth_secret_name</span><span class="p">),</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>                <span class="p">],</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>            <span class="p">),</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="p">]</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="c1"># Create the build stage</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>        <span class="n">build_stage</span> <span class="o">=</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">Stage</span><span class="p">(</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>            <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>            <span class="s2">&quot;BuildStage&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>            <span class="n">stage_name</span><span class="o">=</span><span class="s2">&quot;Build&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>            <span class="n">actions</span><span class="o">=</span><span class="n">build_steps</span><span class="p">,</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>        <span class="p">)</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>        <span class="k">return</span> <span class="n">build_stage</span>
+</code></pre></div>
 
-    # Create the build stage
-    build_stage = pipelines.Stage(
-        self,
-        &quot;BuildStage&quot;,
-        stage_name=&quot;Build&quot;,
-        actions=build_steps,
-    )
 
-    return build_stage
+<details class="the-following-steps-are-available-for-pipelines-inheriting-from-this-class" open>
+  <summary>The following steps are available for pipelines inheriting from this class</summary>
+  <p>promotion_stage:    A stage that is added after all other stages. This stage
+                    is used to promote the deployment to another environment.
+notifications:      A notification topic that is used to send notifications. You can
+                    enable notifications for pipeline failures and successes. This
+                    can be configured in the <code>pipeline_config.notifications</code> attribute.</p>
+</details>
 
-
-The following steps are available for pipelines inheriting from this class:
-    promotion_stage:    A stage that is added after all other stages. This stage
-                        is used to promote the deployment to another environment.
-    notifications:      A notification topic that is used to send notifications. You can
-                        enable notifications for pipeline failures and successes. This
-                        can be configured in the `pipeline_config.notifications` attribute.
+<details class="release-pr-customization" open>
+  <summary>Release PR customization</summary>
+  <p>The release PR's reviewers, checklist, and optional Bedrock summary come from
+<code>pipeline.release</code> (<code>CodePipelineReleaseConfig</code>) in the promotion target's stage
+config. For example, in <code>project.yaml</code>:</p>
+</details>        <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">default_config_overrides</span><span class="p">:</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">prod</span><span class="p">:</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">pipeline</span><span class="p">:</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="nt">release</span><span class="p">:</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="nt">reviewers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">AllenInstitute/oncall</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">        </span><span class="nt">checklist</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Notified on-call</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">Confirmed rollback plan</span><span class="p p-Indicator">]</span>
 </code></pre></div>
 
 
@@ -2334,37 +2349,37 @@ The following steps are available for pipelines inheriting from this class:
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/aibs_informatics_cdk_lib/cicd/pipeline/base.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-185">185</a></span>
-<span class="normal"><a href="#__codelineno-0-186">186</a></span>
-<span class="normal"><a href="#__codelineno-0-187">187</a></span>
-<span class="normal"><a href="#__codelineno-0-188">188</a></span>
-<span class="normal"><a href="#__codelineno-0-189">189</a></span>
-<span class="normal"><a href="#__codelineno-0-190">190</a></span>
-<span class="normal"><a href="#__codelineno-0-191">191</a></span>
-<span class="normal"><a href="#__codelineno-0-192">192</a></span>
-<span class="normal"><a href="#__codelineno-0-193">193</a></span>
-<span class="normal"><a href="#__codelineno-0-194">194</a></span>
-<span class="normal"><a href="#__codelineno-0-195">195</a></span>
-<span class="normal"><a href="#__codelineno-0-196">196</a></span>
-<span class="normal"><a href="#__codelineno-0-197">197</a></span>
-<span class="normal"><a href="#__codelineno-0-198">198</a></span>
-<span class="normal"><a href="#__codelineno-0-199">199</a></span>
-<span class="normal"><a href="#__codelineno-0-200">200</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-185" name="__codelineno-0-185"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-0-186" name="__codelineno-0-186"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="__codelineno-0-187" name="__codelineno-0-187"></a>    <span class="n">scope</span><span class="p">:</span> <span class="n">constructs</span><span class="o">.</span><span class="n">Construct</span><span class="p">,</span>
-<a id="__codelineno-0-188" name="__codelineno-0-188"></a>    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<a id="__codelineno-0-189" name="__codelineno-0-189"></a>    <span class="n">env_base</span><span class="p">:</span> <span class="n">EnvBase</span><span class="p">,</span>
-<a id="__codelineno-0-190" name="__codelineno-0-190"></a>    <span class="n">config</span><span class="p">:</span> <span class="n">BaseProjectConfig</span><span class="p">[</span><span class="n">GLOBAL_CONFIG</span><span class="p">,</span> <span class="n">STAGE_CONFIG</span><span class="p">],</span>
-<a id="__codelineno-0-191" name="__codelineno-0-191"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-<a id="__codelineno-0-192" name="__codelineno-0-192"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-193" name="__codelineno-0-193"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">project_config</span> <span class="o">=</span> <span class="n">config</span>
-<a id="__codelineno-0-194" name="__codelineno-0-194"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get_stage_config</span><span class="p">(</span><span class="n">env_base</span><span class="o">.</span><span class="n">env_type</span><span class="p">)</span>
-<a id="__codelineno-0-195" name="__codelineno-0-195"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">env_base</span><span class="o">.</span><span class="n">env_label</span>
-<a id="__codelineno-0-196" name="__codelineno-0-196"></a>    <span class="n">env</span> <span class="o">=</span> <span class="n">cdk</span><span class="o">.</span><span class="n">Environment</span><span class="p">(</span>
-<a id="__codelineno-0-197" name="__codelineno-0-197"></a>        <span class="n">account</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">account</span><span class="p">,</span> <span class="n">region</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">region</span>
-<a id="__codelineno-0-198" name="__codelineno-0-198"></a>    <span class="p">)</span>
-<a id="__codelineno-0-199" name="__codelineno-0-199"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="nb">id</span><span class="p">,</span> <span class="n">env_base</span><span class="o">=</span><span class="n">env_base</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-<a id="__codelineno-0-200" name="__codelineno-0-200"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">build_pipeline</span><span class="p">()</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-199">199</a></span>
+<span class="normal"><a href="#__codelineno-0-200">200</a></span>
+<span class="normal"><a href="#__codelineno-0-201">201</a></span>
+<span class="normal"><a href="#__codelineno-0-202">202</a></span>
+<span class="normal"><a href="#__codelineno-0-203">203</a></span>
+<span class="normal"><a href="#__codelineno-0-204">204</a></span>
+<span class="normal"><a href="#__codelineno-0-205">205</a></span>
+<span class="normal"><a href="#__codelineno-0-206">206</a></span>
+<span class="normal"><a href="#__codelineno-0-207">207</a></span>
+<span class="normal"><a href="#__codelineno-0-208">208</a></span>
+<span class="normal"><a href="#__codelineno-0-209">209</a></span>
+<span class="normal"><a href="#__codelineno-0-210">210</a></span>
+<span class="normal"><a href="#__codelineno-0-211">211</a></span>
+<span class="normal"><a href="#__codelineno-0-212">212</a></span>
+<span class="normal"><a href="#__codelineno-0-213">213</a></span>
+<span class="normal"><a href="#__codelineno-0-214">214</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-199" name="__codelineno-0-199"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-0-200" name="__codelineno-0-200"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="__codelineno-0-201" name="__codelineno-0-201"></a>    <span class="n">scope</span><span class="p">:</span> <span class="n">constructs</span><span class="o">.</span><span class="n">Construct</span><span class="p">,</span>
+<a id="__codelineno-0-202" name="__codelineno-0-202"></a>    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<a id="__codelineno-0-203" name="__codelineno-0-203"></a>    <span class="n">env_base</span><span class="p">:</span> <span class="n">EnvBase</span><span class="p">,</span>
+<a id="__codelineno-0-204" name="__codelineno-0-204"></a>    <span class="n">config</span><span class="p">:</span> <span class="n">BaseProjectConfig</span><span class="p">[</span><span class="n">GLOBAL_CONFIG</span><span class="p">,</span> <span class="n">STAGE_CONFIG</span><span class="p">],</span>
+<a id="__codelineno-0-205" name="__codelineno-0-205"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+<a id="__codelineno-0-206" name="__codelineno-0-206"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-207" name="__codelineno-0-207"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">project_config</span> <span class="o">=</span> <span class="n">config</span>
+<a id="__codelineno-0-208" name="__codelineno-0-208"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get_stage_config</span><span class="p">(</span><span class="n">env_base</span><span class="o">.</span><span class="n">env_type</span><span class="p">)</span>
+<a id="__codelineno-0-209" name="__codelineno-0-209"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">env_base</span><span class="o">.</span><span class="n">env_label</span>
+<a id="__codelineno-0-210" name="__codelineno-0-210"></a>    <span class="n">env</span> <span class="o">=</span> <span class="n">cdk</span><span class="o">.</span><span class="n">Environment</span><span class="p">(</span>
+<a id="__codelineno-0-211" name="__codelineno-0-211"></a>        <span class="n">account</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">account</span><span class="p">,</span> <span class="n">region</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">region</span>
+<a id="__codelineno-0-212" name="__codelineno-0-212"></a>    <span class="p">)</span>
+<a id="__codelineno-0-213" name="__codelineno-0-213"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="nb">id</span><span class="p">,</span> <span class="n">env_base</span><span class="o">=</span><span class="n">env_base</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<a id="__codelineno-0-214" name="__codelineno-0-214"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">build_pipeline</span><span class="p">()</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -2411,21 +2426,7 @@ The following steps are available for pipelines inheriting from this class:
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/aibs_informatics_cdk_lib/cicd/pipeline/base.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-206">206</a></span>
-<span class="normal"><a href="#__codelineno-0-207">207</a></span>
-<span class="normal"><a href="#__codelineno-0-208">208</a></span>
-<span class="normal"><a href="#__codelineno-0-209">209</a></span>
-<span class="normal"><a href="#__codelineno-0-210">210</a></span>
-<span class="normal"><a href="#__codelineno-0-211">211</a></span>
-<span class="normal"><a href="#__codelineno-0-212">212</a></span>
-<span class="normal"><a href="#__codelineno-0-213">213</a></span>
-<span class="normal"><a href="#__codelineno-0-214">214</a></span>
-<span class="normal"><a href="#__codelineno-0-215">215</a></span>
-<span class="normal"><a href="#__codelineno-0-216">216</a></span>
-<span class="normal"><a href="#__codelineno-0-217">217</a></span>
-<span class="normal"><a href="#__codelineno-0-218">218</a></span>
-<span class="normal"><a href="#__codelineno-0-219">219</a></span>
-<span class="normal"><a href="#__codelineno-0-220">220</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-220">220</a></span>
 <span class="normal"><a href="#__codelineno-0-221">221</a></span>
 <span class="normal"><a href="#__codelineno-0-222">222</a></span>
 <span class="normal"><a href="#__codelineno-0-223">223</a></span>
@@ -2446,42 +2447,56 @@ The following steps are available for pipelines inheriting from this class:
 <span class="normal"><a href="#__codelineno-0-238">238</a></span>
 <span class="normal"><a href="#__codelineno-0-239">239</a></span>
 <span class="normal"><a href="#__codelineno-0-240">240</a></span>
-<span class="normal"><a href="#__codelineno-0-241">241</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-206" name="__codelineno-0-206"></a><span class="k">def</span><span class="w"> </span><span class="nf">build_pipeline</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<a id="__codelineno-0-207" name="__codelineno-0-207"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Builds the pipeline. This method should be called after the pipeline is initialized.</span>
-<a id="__codelineno-0-208" name="__codelineno-0-208"></a>
-<a id="__codelineno-0-209" name="__codelineno-0-209"></a><span class="sd">    This should not be overridden by subclasses unless you know what you are doing.</span>
-<a id="__codelineno-0-210" name="__codelineno-0-210"></a>
-<a id="__codelineno-0-211" name="__codelineno-0-211"></a><span class="sd">    This method will:</span>
-<a id="__codelineno-0-212" name="__codelineno-0-212"></a><span class="sd">        1. Initialize the pipeline</span>
-<a id="__codelineno-0-213" name="__codelineno-0-213"></a><span class="sd">        2. Add stages to the pipeline</span>
-<a id="__codelineno-0-214" name="__codelineno-0-214"></a><span class="sd">        3. Add a promotion stage</span>
-<a id="__codelineno-0-215" name="__codelineno-0-215"></a><span class="sd">        4. Build the pipeline</span>
-<a id="__codelineno-0-216" name="__codelineno-0-216"></a><span class="sd">        5. Setup notifications</span>
-<a id="__codelineno-0-217" name="__codelineno-0-217"></a>
-<a id="__codelineno-0-218" name="__codelineno-0-218"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-219" name="__codelineno-0-219"></a>    <span class="c1"># Initialize Pipeline</span>
-<a id="__codelineno-0-220" name="__codelineno-0-220"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">initialize_pipeline</span><span class="p">()</span>
-<a id="__codelineno-0-221" name="__codelineno-0-221"></a>
-<a id="__codelineno-0-222" name="__codelineno-0-222"></a>    <span class="c1"># Add Stages</span>
-<a id="__codelineno-0-223" name="__codelineno-0-223"></a>    <span class="k">for</span> <span class="n">stage_method</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_stage_methods</span><span class="p">():</span>
-<a id="__codelineno-0-224" name="__codelineno-0-224"></a>        <span class="n">stage_info</span><span class="p">:</span> <span class="n">PipelineStageInfo</span> <span class="o">=</span> <span class="n">stage_method</span><span class="o">.</span><span class="n">_pipeline_stage_info</span>  <span class="c1"># type: ignore[attr-defined]</span>
-<a id="__codelineno-0-225" name="__codelineno-0-225"></a>        <span class="n">pre_steps</span><span class="p">,</span> <span class="n">stage</span><span class="p">,</span> <span class="n">post_steps</span> <span class="o">=</span> <span class="n">stage_method</span><span class="p">()</span>
-<a id="__codelineno-0-226" name="__codelineno-0-226"></a>
-<a id="__codelineno-0-227" name="__codelineno-0-227"></a>        <span class="k">if</span> <span class="n">stage_info</span><span class="o">.</span><span class="n">pre_steps</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-228" name="__codelineno-0-228"></a>            <span class="n">pre_steps</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">stage_info</span><span class="o">.</span><span class="n">pre_steps</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">pre_steps</span> <span class="ow">or</span> <span class="p">[])]</span>
-<a id="__codelineno-0-229" name="__codelineno-0-229"></a>        <span class="k">if</span> <span class="n">stage_info</span><span class="o">.</span><span class="n">post_steps</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-230" name="__codelineno-0-230"></a>            <span class="n">post_steps</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">stage_info</span><span class="o">.</span><span class="n">post_steps</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">post_steps</span> <span class="ow">or</span> <span class="p">[])]</span>
+<span class="normal"><a href="#__codelineno-0-241">241</a></span>
+<span class="normal"><a href="#__codelineno-0-242">242</a></span>
+<span class="normal"><a href="#__codelineno-0-243">243</a></span>
+<span class="normal"><a href="#__codelineno-0-244">244</a></span>
+<span class="normal"><a href="#__codelineno-0-245">245</a></span>
+<span class="normal"><a href="#__codelineno-0-246">246</a></span>
+<span class="normal"><a href="#__codelineno-0-247">247</a></span>
+<span class="normal"><a href="#__codelineno-0-248">248</a></span>
+<span class="normal"><a href="#__codelineno-0-249">249</a></span>
+<span class="normal"><a href="#__codelineno-0-250">250</a></span>
+<span class="normal"><a href="#__codelineno-0-251">251</a></span>
+<span class="normal"><a href="#__codelineno-0-252">252</a></span>
+<span class="normal"><a href="#__codelineno-0-253">253</a></span>
+<span class="normal"><a href="#__codelineno-0-254">254</a></span>
+<span class="normal"><a href="#__codelineno-0-255">255</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-220" name="__codelineno-0-220"></a><span class="k">def</span><span class="w"> </span><span class="nf">build_pipeline</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="__codelineno-0-221" name="__codelineno-0-221"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Builds the pipeline. This method should be called after the pipeline is initialized.</span>
+<a id="__codelineno-0-222" name="__codelineno-0-222"></a>
+<a id="__codelineno-0-223" name="__codelineno-0-223"></a><span class="sd">    This should not be overridden by subclasses unless you know what you are doing.</span>
+<a id="__codelineno-0-224" name="__codelineno-0-224"></a>
+<a id="__codelineno-0-225" name="__codelineno-0-225"></a><span class="sd">    This method will:</span>
+<a id="__codelineno-0-226" name="__codelineno-0-226"></a><span class="sd">        1. Initialize the pipeline</span>
+<a id="__codelineno-0-227" name="__codelineno-0-227"></a><span class="sd">        2. Add stages to the pipeline</span>
+<a id="__codelineno-0-228" name="__codelineno-0-228"></a><span class="sd">        3. Add a promotion stage</span>
+<a id="__codelineno-0-229" name="__codelineno-0-229"></a><span class="sd">        4. Build the pipeline</span>
+<a id="__codelineno-0-230" name="__codelineno-0-230"></a><span class="sd">        5. Setup notifications</span>
 <a id="__codelineno-0-231" name="__codelineno-0-231"></a>
-<a id="__codelineno-0-232" name="__codelineno-0-232"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">add_stage</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">pre</span><span class="o">=</span><span class="n">pre_steps</span><span class="p">,</span> <span class="n">post</span><span class="o">=</span><span class="n">post_steps</span><span class="p">)</span>
-<a id="__codelineno-0-233" name="__codelineno-0-233"></a>
-<a id="__codelineno-0-234" name="__codelineno-0-234"></a>    <span class="c1"># Add Promotion Stage</span>
-<a id="__codelineno-0-235" name="__codelineno-0-235"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_promotion_stage</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span><span class="p">)</span>
-<a id="__codelineno-0-236" name="__codelineno-0-236"></a>
-<a id="__codelineno-0-237" name="__codelineno-0-237"></a>    <span class="c1"># Build the pipeline</span>
-<a id="__codelineno-0-238" name="__codelineno-0-238"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">build_pipeline</span><span class="p">()</span>
-<a id="__codelineno-0-239" name="__codelineno-0-239"></a>
-<a id="__codelineno-0-240" name="__codelineno-0-240"></a>    <span class="c1"># Post Build Setup</span>
-<a id="__codelineno-0-241" name="__codelineno-0-241"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">setup_notifications</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span><span class="p">)</span>
+<a id="__codelineno-0-232" name="__codelineno-0-232"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-233" name="__codelineno-0-233"></a>    <span class="c1"># Initialize Pipeline</span>
+<a id="__codelineno-0-234" name="__codelineno-0-234"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">initialize_pipeline</span><span class="p">()</span>
+<a id="__codelineno-0-235" name="__codelineno-0-235"></a>
+<a id="__codelineno-0-236" name="__codelineno-0-236"></a>    <span class="c1"># Add Stages</span>
+<a id="__codelineno-0-237" name="__codelineno-0-237"></a>    <span class="k">for</span> <span class="n">stage_method</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_stage_methods</span><span class="p">():</span>
+<a id="__codelineno-0-238" name="__codelineno-0-238"></a>        <span class="n">stage_info</span><span class="p">:</span> <span class="n">PipelineStageInfo</span> <span class="o">=</span> <span class="n">stage_method</span><span class="o">.</span><span class="n">_pipeline_stage_info</span>  <span class="c1"># type: ignore[attr-defined]</span>
+<a id="__codelineno-0-239" name="__codelineno-0-239"></a>        <span class="n">pre_steps</span><span class="p">,</span> <span class="n">stage</span><span class="p">,</span> <span class="n">post_steps</span> <span class="o">=</span> <span class="n">stage_method</span><span class="p">()</span>
+<a id="__codelineno-0-240" name="__codelineno-0-240"></a>
+<a id="__codelineno-0-241" name="__codelineno-0-241"></a>        <span class="k">if</span> <span class="n">stage_info</span><span class="o">.</span><span class="n">pre_steps</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-242" name="__codelineno-0-242"></a>            <span class="n">pre_steps</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">stage_info</span><span class="o">.</span><span class="n">pre_steps</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">pre_steps</span> <span class="ow">or</span> <span class="p">[])]</span>
+<a id="__codelineno-0-243" name="__codelineno-0-243"></a>        <span class="k">if</span> <span class="n">stage_info</span><span class="o">.</span><span class="n">post_steps</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-244" name="__codelineno-0-244"></a>            <span class="n">post_steps</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">stage_info</span><span class="o">.</span><span class="n">post_steps</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">post_steps</span> <span class="ow">or</span> <span class="p">[])]</span>
+<a id="__codelineno-0-245" name="__codelineno-0-245"></a>
+<a id="__codelineno-0-246" name="__codelineno-0-246"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">add_stage</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">pre</span><span class="o">=</span><span class="n">pre_steps</span><span class="p">,</span> <span class="n">post</span><span class="o">=</span><span class="n">post_steps</span><span class="p">)</span>
+<a id="__codelineno-0-247" name="__codelineno-0-247"></a>
+<a id="__codelineno-0-248" name="__codelineno-0-248"></a>    <span class="c1"># Add Promotion Stage</span>
+<a id="__codelineno-0-249" name="__codelineno-0-249"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_promotion_stage</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span><span class="p">)</span>
+<a id="__codelineno-0-250" name="__codelineno-0-250"></a>
+<a id="__codelineno-0-251" name="__codelineno-0-251"></a>    <span class="c1"># Build the pipeline</span>
+<a id="__codelineno-0-252" name="__codelineno-0-252"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span><span class="o">.</span><span class="n">build_pipeline</span><span class="p">()</span>
+<a id="__codelineno-0-253" name="__codelineno-0-253"></a>
+<a id="__codelineno-0-254" name="__codelineno-0-254"></a>    <span class="c1"># Post Build Setup</span>
+<a id="__codelineno-0-255" name="__codelineno-0-255"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">setup_notifications</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -2543,21 +2558,7 @@ This is a mapping of source environment types to target environment types.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/aibs_informatics_cdk_lib/cicd/pipeline/base.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-243">243</a></span>
-<span class="normal"><a href="#__codelineno-0-244">244</a></span>
-<span class="normal"><a href="#__codelineno-0-245">245</a></span>
-<span class="normal"><a href="#__codelineno-0-246">246</a></span>
-<span class="normal"><a href="#__codelineno-0-247">247</a></span>
-<span class="normal"><a href="#__codelineno-0-248">248</a></span>
-<span class="normal"><a href="#__codelineno-0-249">249</a></span>
-<span class="normal"><a href="#__codelineno-0-250">250</a></span>
-<span class="normal"><a href="#__codelineno-0-251">251</a></span>
-<span class="normal"><a href="#__codelineno-0-252">252</a></span>
-<span class="normal"><a href="#__codelineno-0-253">253</a></span>
-<span class="normal"><a href="#__codelineno-0-254">254</a></span>
-<span class="normal"><a href="#__codelineno-0-255">255</a></span>
-<span class="normal"><a href="#__codelineno-0-256">256</a></span>
-<span class="normal"><a href="#__codelineno-0-257">257</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-257">257</a></span>
 <span class="normal"><a href="#__codelineno-0-258">258</a></span>
 <span class="normal"><a href="#__codelineno-0-259">259</a></span>
 <span class="normal"><a href="#__codelineno-0-260">260</a></span>
@@ -2682,146 +2683,232 @@ This is a mapping of source environment types to target environment types.</p>
 <span class="normal"><a href="#__codelineno-0-379">379</a></span>
 <span class="normal"><a href="#__codelineno-0-380">380</a></span>
 <span class="normal"><a href="#__codelineno-0-381">381</a></span>
-<span class="normal"><a href="#__codelineno-0-382">382</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-243" name="__codelineno-0-243"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_promotion_stage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">:</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodePipeline</span><span class="p">):</span>
-<a id="__codelineno-0-244" name="__codelineno-0-244"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Adds a promotion stage to a CodePipeline</span>
-<a id="__codelineno-0-245" name="__codelineno-0-245"></a>
-<a id="__codelineno-0-246" name="__codelineno-0-246"></a><span class="sd">    Promotion stages are used to promote the deployment to another environment.</span>
-<a id="__codelineno-0-247" name="__codelineno-0-247"></a><span class="sd">    These promotions are done through github pull requests. This is a major foundation</span>
-<a id="__codelineno-0-248" name="__codelineno-0-248"></a><span class="sd">    for the deployment process.</span>
-<a id="__codelineno-0-249" name="__codelineno-0-249"></a>
-<a id="__codelineno-0-250" name="__codelineno-0-250"></a><span class="sd">    The environment promotion definitions are defined in the `global_config.stage_promotions`.</span>
-<a id="__codelineno-0-251" name="__codelineno-0-251"></a><span class="sd">    This is a mapping of source environment types to target environment types.</span>
-<a id="__codelineno-0-252" name="__codelineno-0-252"></a>
-<a id="__codelineno-0-253" name="__codelineno-0-253"></a><span class="sd">    The branch that is used for the promotion is defined in `pipeline_config.source.branch`.</span>
-<a id="__codelineno-0-254" name="__codelineno-0-254"></a>
-<a id="__codelineno-0-255" name="__codelineno-0-255"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-256" name="__codelineno-0-256"></a><span class="sd">        pipeline (pipelines.CodePipeline): Code Pipeline</span>
-<a id="__codelineno-0-257" name="__codelineno-0-257"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-258" name="__codelineno-0-258"></a>    <span class="n">global_config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">global_config</span>
-<a id="__codelineno-0-259" name="__codelineno-0-259"></a>    <span class="n">pipeline_config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pipeline_config</span>
-<a id="__codelineno-0-260" name="__codelineno-0-260"></a>
-<a id="__codelineno-0-261" name="__codelineno-0-261"></a>    <span class="c1"># In order to add a CodePipeline Stage without stacks, we must use `add_wave`</span>
-<a id="__codelineno-0-262" name="__codelineno-0-262"></a>    <span class="c1"># https://github.com/aws/aws-cdk/issues/15945#issuecomment-895392052</span>
-<a id="__codelineno-0-263" name="__codelineno-0-263"></a>    <span class="n">promote_wave</span> <span class="o">=</span> <span class="n">pipeline</span><span class="o">.</span><span class="n">add_wave</span><span class="p">(</span><span class="s2">&quot;Release&quot;</span><span class="p">)</span>
-<a id="__codelineno-0-264" name="__codelineno-0-264"></a>
-<a id="__codelineno-0-265" name="__codelineno-0-265"></a>    <span class="c1"># POST Steps</span>
-<a id="__codelineno-0-266" name="__codelineno-0-266"></a>    <span class="k">if</span> <span class="p">(</span><span class="n">source_env_type</span> <span class="o">:=</span> <span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">env_type</span><span class="p">)</span> <span class="ow">in</span> <span class="n">global_config</span><span class="o">.</span><span class="n">stage_promotions</span><span class="p">:</span>
-<a id="__codelineno-0-267" name="__codelineno-0-267"></a>        <span class="n">promotion_target_env_type</span> <span class="o">=</span> <span class="n">global_config</span><span class="o">.</span><span class="n">stage_promotions</span><span class="p">[</span><span class="n">source_env_type</span><span class="p">]</span>
-<a id="__codelineno-0-268" name="__codelineno-0-268"></a>        <span class="n">promotion_target_pipeline_config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">project_config</span><span class="o">.</span><span class="n">get_stage_config</span><span class="p">(</span>
-<a id="__codelineno-0-269" name="__codelineno-0-269"></a>            <span class="n">promotion_target_env_type</span>
-<a id="__codelineno-0-270" name="__codelineno-0-270"></a>        <span class="p">)</span><span class="o">.</span><span class="n">pipeline</span>
-<a id="__codelineno-0-271" name="__codelineno-0-271"></a>        <span class="k">assert</span> <span class="n">promotion_target_pipeline_config</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-<a id="__codelineno-0-272" name="__codelineno-0-272"></a>        <span class="n">create_pull_request_step</span> <span class="o">=</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodeBuildStep</span><span class="p">(</span>
-<a id="__codelineno-0-273" name="__codelineno-0-273"></a>            <span class="s2">&quot;CreateReleasePullRequest&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-274" name="__codelineno-0-274"></a>            <span class="nb">input</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_pipeline_source</span><span class="p">(</span><span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="p">),</span>
-<a id="__codelineno-0-275" name="__codelineno-0-275"></a>            <span class="c1"># Environment needs to have privelaged access</span>
-<a id="__codelineno-0-276" name="__codelineno-0-276"></a>            <span class="n">build_environment</span><span class="o">=</span><span class="n">BuildEnvironment</span><span class="p">(</span><span class="n">privileged</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-<a id="__codelineno-0-277" name="__codelineno-0-277"></a>            <span class="c1"># By default bin/sh is used, so lets set to bash</span>
-<a id="__codelineno-0-278" name="__codelineno-0-278"></a>            <span class="c1"># https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html#build-spec.shell</span>
-<a id="__codelineno-0-279" name="__codelineno-0-279"></a>            <span class="n">partial_build_spec</span><span class="o">=</span><span class="n">BuildSpec</span><span class="o">.</span><span class="n">from_object</span><span class="p">(</span>
-<a id="__codelineno-0-280" name="__codelineno-0-280"></a>                <span class="p">{</span>
-<a id="__codelineno-0-281" name="__codelineno-0-281"></a>                    <span class="s2">&quot;env&quot;</span><span class="p">:</span> <span class="p">{</span>
-<a id="__codelineno-0-282" name="__codelineno-0-282"></a>                        <span class="s2">&quot;shell&quot;</span><span class="p">:</span> <span class="s2">&quot;bash&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-283" name="__codelineno-0-283"></a>                        <span class="s2">&quot;variables&quot;</span><span class="p">:</span> <span class="p">{</span>
-<a id="__codelineno-0-284" name="__codelineno-0-284"></a>                            <span class="s2">&quot;CICD_RELEASE_REVIEWER&quot;</span><span class="p">:</span> <span class="s2">&quot;AllenInstitute/marmot&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-285" name="__codelineno-0-285"></a>                            <span class="s2">&quot;CICD_RELEASE_SOURCE_ENV_TYPE&quot;</span><span class="p">:</span> <span class="n">source_env_type</span><span class="p">,</span>
-<a id="__codelineno-0-286" name="__codelineno-0-286"></a>                            <span class="s2">&quot;CICD_RELEASE_TARGET_ENV_TYPE&quot;</span><span class="p">:</span> <span class="n">promotion_target_env_type</span><span class="p">,</span>
-<a id="__codelineno-0-287" name="__codelineno-0-287"></a>                            <span class="s2">&quot;CICD_RELEASE_TARGET_BRANCH&quot;</span><span class="p">:</span> <span class="n">promotion_target_pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">branch</span><span class="p">,</span>  <span class="c1"># noqa: E501</span>
-<a id="__codelineno-0-288" name="__codelineno-0-288"></a>                        <span class="p">},</span>
-<a id="__codelineno-0-289" name="__codelineno-0-289"></a>                        <span class="c1"># https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html#build-spec.env.secrets-manager</span>
-<a id="__codelineno-0-290" name="__codelineno-0-290"></a>                        <span class="s2">&quot;secrets-manager&quot;</span><span class="p">:</span> <span class="p">{</span>
-<a id="__codelineno-0-291" name="__codelineno-0-291"></a>                            <span class="s2">&quot;GITHUB_TOKEN&quot;</span><span class="p">:</span> <span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">oauth_secret_name</span><span class="p">,</span>
-<a id="__codelineno-0-292" name="__codelineno-0-292"></a>                        <span class="p">},</span>
-<a id="__codelineno-0-293" name="__codelineno-0-293"></a>                        <span class="s2">&quot;git-credential-helper&quot;</span><span class="p">:</span> <span class="s2">&quot;yes&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-294" name="__codelineno-0-294"></a>                    <span class="p">},</span>
-<a id="__codelineno-0-295" name="__codelineno-0-295"></a>                <span class="p">}</span>
-<a id="__codelineno-0-296" name="__codelineno-0-296"></a>            <span class="p">),</span>
-<a id="__codelineno-0-297" name="__codelineno-0-297"></a>            <span class="n">install_commands</span><span class="o">=</span><span class="p">[</span>
-<a id="__codelineno-0-298" name="__codelineno-0-298"></a>                <span class="c1"># Installing Github CLI (via https://github.com/cli/cli/blob/trunk/docs/install_linux.md)</span>
-<a id="__codelineno-0-299" name="__codelineno-0-299"></a>                <span class="c1">#   1. Resolve Download URL via GH API</span>
-<a id="__codelineno-0-300" name="__codelineno-0-300"></a>                <span class="c1">#   2. Download binary archive</span>
-<a id="__codelineno-0-301" name="__codelineno-0-301"></a>                <span class="c1">#   3. Unarchive and move binary into /usr/local/bin</span>
-<a id="__codelineno-0-302" name="__codelineno-0-302"></a>                <span class="c1">#   4. Verify command is available</span>
-<a id="__codelineno-0-303" name="__codelineno-0-303"></a>                <span class="c1"># Step 1:</span>
-<a id="__codelineno-0-304" name="__codelineno-0-304"></a>                <span class="s1">&#39;GH_CLI_DOWNLOAD_LINK=$(curl -H &quot;Authorization:token $GITHUB_TOKEN&quot; -sSL &quot;https://api.github.com/repos/cli/cli/releases/latest&quot; | jq -r </span><span class="se">\&#39;</span><span class="s1">.assets[] | select(.name|test(&quot;.*_linux_amd64.tar.gz&quot;)) | .browser_download_url</span><span class="se">\&#39;</span><span class="s1">)&#39;</span><span class="p">,</span>  <span class="c1"># noqa: E501</span>
-<a id="__codelineno-0-305" name="__codelineno-0-305"></a>                <span class="s2">&quot;GH_CLI_TAR_GZ_PATH=$(basename $GH_CLI_DOWNLOAD_LINK)&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-306" name="__codelineno-0-306"></a>                <span class="s2">&quot;GH_CLI_DIR=$(basename $GH_CLI_TAR_GZ_PATH .tar.gz)&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-307" name="__codelineno-0-307"></a>                <span class="c1"># Step 2:</span>
-<a id="__codelineno-0-308" name="__codelineno-0-308"></a>                <span class="s1">&#39;curl -H &quot;Authorization:token $GITHUB_TOKEN&quot; -sSL $GH_CLI_DOWNLOAD_LINK -o $GH_CLI_TAR_GZ_PATH&#39;</span><span class="p">,</span>  <span class="c1"># noqa: E501</span>
-<a id="__codelineno-0-309" name="__codelineno-0-309"></a>                <span class="c1"># Step 3:</span>
-<a id="__codelineno-0-310" name="__codelineno-0-310"></a>                <span class="s2">&quot;tar -xf $GH_CLI_TAR_GZ_PATH&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-311" name="__codelineno-0-311"></a>                <span class="s2">&quot;sudo cp $GH_CLI_DIR/bin/gh /usr/local/bin/&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-312" name="__codelineno-0-312"></a>                <span class="c1"># Step 4:</span>
-<a id="__codelineno-0-313" name="__codelineno-0-313"></a>                <span class="s2">&quot;gh --version &amp;&gt; /dev/null&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-314" name="__codelineno-0-314"></a>            <span class="p">],</span>
-<a id="__codelineno-0-315" name="__codelineno-0-315"></a>            <span class="n">commands</span><span class="o">=</span><span class="p">[</span>
-<a id="__codelineno-0-316" name="__codelineno-0-316"></a>                <span class="c1"># Setting up repository WITH git metadata</span>
-<a id="__codelineno-0-317" name="__codelineno-0-317"></a>                <span class="c1">#   Why?</span>
-<a id="__codelineno-0-318" name="__codelineno-0-318"></a>                <span class="c1">#   because Github Version 1 CodePipeline Source does not support</span>
-<a id="__codelineno-0-319" name="__codelineno-0-319"></a>                <span class="c1">#   option for including git metadata. Github Version 2 does this,</span>
-<a id="__codelineno-0-320" name="__codelineno-0-320"></a>                <span class="c1">#   but we cannot use this configuration currently.</span>
-<a id="__codelineno-0-321" name="__codelineno-0-321"></a>                <span class="c1">#   What is going on below?</span>
-<a id="__codelineno-0-322" name="__codelineno-0-322"></a>                <span class="c1">#   1. clone the git repository and work off of that.</span>
-<a id="__codelineno-0-323" name="__codelineno-0-323"></a>                <span class="c1">#   2. Enable caching and store credentials</span>
-<a id="__codelineno-0-324" name="__codelineno-0-324"></a>                <span class="c1">#   3. Checkout branch based on source commit</span>
-<a id="__codelineno-0-325" name="__codelineno-0-325"></a>                <span class="c1">#   4. Run our CI/CD release script</span>
-<a id="__codelineno-0-326" name="__codelineno-0-326"></a>                <span class="s2">&quot;export REPO_DIR=$(mktemp -d)&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-327" name="__codelineno-0-327"></a>                <span class="s2">&quot;cd $REPO_DIR&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-328" name="__codelineno-0-328"></a>                <span class="sa">f</span><span class="s2">&quot;git clone https://x-access-token:$</span><span class="se">{{</span><span class="s2">GITHUB_TOKEN</span><span class="se">}}</span><span class="s2">@github.com/</span><span class="si">{</span><span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">repository</span><span class="si">}</span><span class="s2">.git .&quot;</span><span class="p">,</span>  <span class="c1"># noqa: E501</span>
-<a id="__codelineno-0-329" name="__codelineno-0-329"></a>                <span class="c1"># Enables credential caching</span>
-<a id="__codelineno-0-330" name="__codelineno-0-330"></a>                <span class="s2">&quot;git config credential.helper store&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-331" name="__codelineno-0-331"></a>                <span class="c1"># Supposed to force the caching of the credentials</span>
-<a id="__codelineno-0-332" name="__codelineno-0-332"></a>                <span class="s2">&quot;git pull&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-333" name="__codelineno-0-333"></a>                <span class="c1"># Creates a temporary branch using the source commit as its head.</span>
-<a id="__codelineno-0-334" name="__codelineno-0-334"></a>                <span class="c1">#   This ensures that we use the release branch.</span>
-<a id="__codelineno-0-335" name="__codelineno-0-335"></a>                <span class="s2">&quot;git checkout -b $(basename $REPO_DIR) $CODEBUILD_RESOLVED_SOURCE_VERSION&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-336" name="__codelineno-0-336"></a>                <span class="c1">## Step: Download and run release script</span>
-<a id="__codelineno-0-337" name="__codelineno-0-337"></a>                <span class="c1"># Create a temporary directory and file to store the release script</span>
-<a id="__codelineno-0-338" name="__codelineno-0-338"></a>                <span class="s2">&quot;export RELEASE_SCRIPT_PATH=$(mktemp -d)/cicd-release.sh&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-339" name="__codelineno-0-339"></a>                <span class="s2">&quot;mkdir -p $(dirname $RELEASE_SCRIPT_PATH)&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-340" name="__codelineno-0-340"></a>                <span class="c1"># The release script will not be available to us unless we set up</span>
-<a id="__codelineno-0-341" name="__codelineno-0-341"></a>                <span class="c1"># a virtual environment and install our source package. This is because the</span>
-<a id="__codelineno-0-342" name="__codelineno-0-342"></a>                <span class="c1"># release script is in a dependent package (aibs-informatics-cdk-lib) and</span>
-<a id="__codelineno-0-343" name="__codelineno-0-343"></a>                <span class="c1"># is not included in the source package used as input for this step.</span>
-<a id="__codelineno-0-344" name="__codelineno-0-344"></a>                <span class="c1"># Assuming we want to avoid having to install the package, We have two options:</span>
-<a id="__codelineno-0-345" name="__codelineno-0-345"></a>                <span class="c1"># TODO: Decide which approach is better (prefer 2)</span>
-<a id="__codelineno-0-346" name="__codelineno-0-346"></a>                <span class="c1">#   1. Download the release script from the source repository (using gh cli)</span>
-<a id="__codelineno-0-347" name="__codelineno-0-347"></a>                <span class="c1">#       - This requires the use of the Github CLI</span>
-<a id="__codelineno-0-348" name="__codelineno-0-348"></a>                <span class="c1">#       - This does not couple changes being deployed with the script in repo</span>
-<a id="__codelineno-0-349" name="__codelineno-0-349"></a>                <span class="c1">#       - This is the most direct approach</span>
-<a id="__codelineno-0-350" name="__codelineno-0-350"></a>                <span class="c1">#   2. Base64 encode the release script and decode it on the other side</span>
-<a id="__codelineno-0-351" name="__codelineno-0-351"></a>                <span class="c1">#       - This is a bit more complex</span>
-<a id="__codelineno-0-352" name="__codelineno-0-352"></a>                <span class="c1">#       - This couples changes being deployed with the script in repo</span>
-<a id="__codelineno-0-353" name="__codelineno-0-353"></a>                <span class="p">(</span>
-<a id="__codelineno-0-354" name="__codelineno-0-354"></a>                    <span class="c1"># Download the release script from the source repository (using gh cli)</span>
-<a id="__codelineno-0-355" name="__codelineno-0-355"></a>                    <span class="s1">&#39;gh api repos/AllenInstitute/aibs-informatics-cdk-lib/contents/src/aibs_informatics_cdk_lib/cicd/pipeline/scripts/cicd-release.sh --raw -H &quot;Accept: application/vnd.github.v3.raw&quot; &gt; $RELEASE_SCRIPT_PATH&#39;</span>  <span class="c1"># noqa: E501</span>
-<a id="__codelineno-0-356" name="__codelineno-0-356"></a>                    <span class="k">if</span> <span class="kc">False</span>
-<a id="__codelineno-0-357" name="__codelineno-0-357"></a>                    <span class="c1"># Here we are base64 encoding the release script and decoding it on the</span>
-<a id="__codelineno-0-358" name="__codelineno-0-358"></a>                    <span class="c1"># other side.</span>
-<a id="__codelineno-0-359" name="__codelineno-0-359"></a>                    <span class="c1"># Steps:</span>
-<a id="__codelineno-0-360" name="__codelineno-0-360"></a>                    <span class="c1">#   1. Read the release script file</span>
-<a id="__codelineno-0-361" name="__codelineno-0-361"></a>                    <span class="c1">#   2. Base64 encode the file</span>
-<a id="__codelineno-0-362" name="__codelineno-0-362"></a>                    <span class="c1">#   3. Decode the base64 encoded file and write it to the release script</span>
-<a id="__codelineno-0-363" name="__codelineno-0-363"></a>                    <span class="c1">#      path</span>
-<a id="__codelineno-0-364" name="__codelineno-0-364"></a>                    <span class="c1"># TODO: i think `importlib.resources.files` is preferred way to go here,</span>
-<a id="__codelineno-0-365" name="__codelineno-0-365"></a>                    <span class="c1">#       but it requires specifying the package path. This is a bit more</span>
-<a id="__codelineno-0-366" name="__codelineno-0-366"></a>                    <span class="c1">#       difficult to do in this context. So we are using the Path approach.</span>
-<a id="__codelineno-0-367" name="__codelineno-0-367"></a>                    <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;echo </span><span class="si">{</span><span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">((</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">&#39;scripts&#39;</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">&#39;cicd-release.sh&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span><span class="si">}</span><span class="s2"> | base64 --decode &gt; $RELEASE_SCRIPT_PATH&quot;</span>  <span class="c1"># noqa: E501</span>
-<a id="__codelineno-0-368" name="__codelineno-0-368"></a>                <span class="p">),</span>
-<a id="__codelineno-0-369" name="__codelineno-0-369"></a>                <span class="c1"># Run the release script</span>
-<a id="__codelineno-0-370" name="__codelineno-0-370"></a>                <span class="s2">&quot;bash $RELEASE_SCRIPT_PATH&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-371" name="__codelineno-0-371"></a>            <span class="p">],</span>
-<a id="__codelineno-0-372" name="__codelineno-0-372"></a>            <span class="n">role_policy_statements</span><span class="o">=</span><span class="p">[</span>
-<a id="__codelineno-0-373" name="__codelineno-0-373"></a>                <span class="n">CODE_BUILD_IAM_POLICY</span><span class="p">,</span>
-<a id="__codelineno-0-374" name="__codelineno-0-374"></a>                <span class="bp">self</span><span class="o">.</span><span class="n">get_policy_with_secrets</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">oauth_secret_name</span><span class="p">),</span>
-<a id="__codelineno-0-375" name="__codelineno-0-375"></a>            <span class="p">],</span>
-<a id="__codelineno-0-376" name="__codelineno-0-376"></a>        <span class="p">)</span>
-<a id="__codelineno-0-377" name="__codelineno-0-377"></a>        <span class="c1"># Add dependencies to all other &quot;post&quot; steps</span>
-<a id="__codelineno-0-378" name="__codelineno-0-378"></a>        <span class="k">if</span> <span class="n">promote_wave</span><span class="o">.</span><span class="n">post</span><span class="p">:</span>
-<a id="__codelineno-0-379" name="__codelineno-0-379"></a>            <span class="k">for</span> <span class="n">post_step</span> <span class="ow">in</span> <span class="n">promote_wave</span><span class="o">.</span><span class="n">post</span><span class="p">:</span>
-<a id="__codelineno-0-380" name="__codelineno-0-380"></a>                <span class="n">create_pull_request_step</span><span class="o">.</span><span class="n">add_step_dependency</span><span class="p">(</span><span class="n">post_step</span><span class="p">)</span>
-<a id="__codelineno-0-381" name="__codelineno-0-381"></a>
-<a id="__codelineno-0-382" name="__codelineno-0-382"></a>        <span class="n">promote_wave</span><span class="o">.</span><span class="n">add_post</span><span class="p">(</span><span class="n">create_pull_request_step</span><span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-382">382</a></span>
+<span class="normal"><a href="#__codelineno-0-383">383</a></span>
+<span class="normal"><a href="#__codelineno-0-384">384</a></span>
+<span class="normal"><a href="#__codelineno-0-385">385</a></span>
+<span class="normal"><a href="#__codelineno-0-386">386</a></span>
+<span class="normal"><a href="#__codelineno-0-387">387</a></span>
+<span class="normal"><a href="#__codelineno-0-388">388</a></span>
+<span class="normal"><a href="#__codelineno-0-389">389</a></span>
+<span class="normal"><a href="#__codelineno-0-390">390</a></span>
+<span class="normal"><a href="#__codelineno-0-391">391</a></span>
+<span class="normal"><a href="#__codelineno-0-392">392</a></span>
+<span class="normal"><a href="#__codelineno-0-393">393</a></span>
+<span class="normal"><a href="#__codelineno-0-394">394</a></span>
+<span class="normal"><a href="#__codelineno-0-395">395</a></span>
+<span class="normal"><a href="#__codelineno-0-396">396</a></span>
+<span class="normal"><a href="#__codelineno-0-397">397</a></span>
+<span class="normal"><a href="#__codelineno-0-398">398</a></span>
+<span class="normal"><a href="#__codelineno-0-399">399</a></span>
+<span class="normal"><a href="#__codelineno-0-400">400</a></span>
+<span class="normal"><a href="#__codelineno-0-401">401</a></span>
+<span class="normal"><a href="#__codelineno-0-402">402</a></span>
+<span class="normal"><a href="#__codelineno-0-403">403</a></span>
+<span class="normal"><a href="#__codelineno-0-404">404</a></span>
+<span class="normal"><a href="#__codelineno-0-405">405</a></span>
+<span class="normal"><a href="#__codelineno-0-406">406</a></span>
+<span class="normal"><a href="#__codelineno-0-407">407</a></span>
+<span class="normal"><a href="#__codelineno-0-408">408</a></span>
+<span class="normal"><a href="#__codelineno-0-409">409</a></span>
+<span class="normal"><a href="#__codelineno-0-410">410</a></span>
+<span class="normal"><a href="#__codelineno-0-411">411</a></span>
+<span class="normal"><a href="#__codelineno-0-412">412</a></span>
+<span class="normal"><a href="#__codelineno-0-413">413</a></span>
+<span class="normal"><a href="#__codelineno-0-414">414</a></span>
+<span class="normal"><a href="#__codelineno-0-415">415</a></span>
+<span class="normal"><a href="#__codelineno-0-416">416</a></span>
+<span class="normal"><a href="#__codelineno-0-417">417</a></span>
+<span class="normal"><a href="#__codelineno-0-418">418</a></span>
+<span class="normal"><a href="#__codelineno-0-419">419</a></span>
+<span class="normal"><a href="#__codelineno-0-420">420</a></span>
+<span class="normal"><a href="#__codelineno-0-421">421</a></span>
+<span class="normal"><a href="#__codelineno-0-422">422</a></span>
+<span class="normal"><a href="#__codelineno-0-423">423</a></span>
+<span class="normal"><a href="#__codelineno-0-424">424</a></span>
+<span class="normal"><a href="#__codelineno-0-425">425</a></span>
+<span class="normal"><a href="#__codelineno-0-426">426</a></span>
+<span class="normal"><a href="#__codelineno-0-427">427</a></span>
+<span class="normal"><a href="#__codelineno-0-428">428</a></span>
+<span class="normal"><a href="#__codelineno-0-429">429</a></span>
+<span class="normal"><a href="#__codelineno-0-430">430</a></span>
+<span class="normal"><a href="#__codelineno-0-431">431</a></span>
+<span class="normal"><a href="#__codelineno-0-432">432</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-257" name="__codelineno-0-257"></a><span class="k">def</span><span class="w"> </span><span class="nf">add_promotion_stage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pipeline</span><span class="p">:</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodePipeline</span><span class="p">):</span>
+<a id="__codelineno-0-258" name="__codelineno-0-258"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Adds a promotion stage to a CodePipeline</span>
+<a id="__codelineno-0-259" name="__codelineno-0-259"></a>
+<a id="__codelineno-0-260" name="__codelineno-0-260"></a><span class="sd">    Promotion stages are used to promote the deployment to another environment.</span>
+<a id="__codelineno-0-261" name="__codelineno-0-261"></a><span class="sd">    These promotions are done through github pull requests. This is a major foundation</span>
+<a id="__codelineno-0-262" name="__codelineno-0-262"></a><span class="sd">    for the deployment process.</span>
+<a id="__codelineno-0-263" name="__codelineno-0-263"></a>
+<a id="__codelineno-0-264" name="__codelineno-0-264"></a><span class="sd">    The environment promotion definitions are defined in the `global_config.stage_promotions`.</span>
+<a id="__codelineno-0-265" name="__codelineno-0-265"></a><span class="sd">    This is a mapping of source environment types to target environment types.</span>
+<a id="__codelineno-0-266" name="__codelineno-0-266"></a>
+<a id="__codelineno-0-267" name="__codelineno-0-267"></a><span class="sd">    The branch that is used for the promotion is defined in `pipeline_config.source.branch`.</span>
+<a id="__codelineno-0-268" name="__codelineno-0-268"></a>
+<a id="__codelineno-0-269" name="__codelineno-0-269"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-270" name="__codelineno-0-270"></a><span class="sd">        pipeline (pipelines.CodePipeline): Code Pipeline</span>
+<a id="__codelineno-0-271" name="__codelineno-0-271"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-272" name="__codelineno-0-272"></a>    <span class="n">global_config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">global_config</span>
+<a id="__codelineno-0-273" name="__codelineno-0-273"></a>    <span class="n">pipeline_config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pipeline_config</span>
+<a id="__codelineno-0-274" name="__codelineno-0-274"></a>
+<a id="__codelineno-0-275" name="__codelineno-0-275"></a>    <span class="c1"># In order to add a CodePipeline Stage without stacks, we must use `add_wave`</span>
+<a id="__codelineno-0-276" name="__codelineno-0-276"></a>    <span class="c1"># https://github.com/aws/aws-cdk/issues/15945#issuecomment-895392052</span>
+<a id="__codelineno-0-277" name="__codelineno-0-277"></a>    <span class="n">promote_wave</span> <span class="o">=</span> <span class="n">pipeline</span><span class="o">.</span><span class="n">add_wave</span><span class="p">(</span><span class="s2">&quot;Release&quot;</span><span class="p">)</span>
+<a id="__codelineno-0-278" name="__codelineno-0-278"></a>
+<a id="__codelineno-0-279" name="__codelineno-0-279"></a>    <span class="c1"># POST Steps</span>
+<a id="__codelineno-0-280" name="__codelineno-0-280"></a>    <span class="k">if</span> <span class="p">(</span><span class="n">source_env_type</span> <span class="o">:=</span> <span class="bp">self</span><span class="o">.</span><span class="n">stage_config</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">env_type</span><span class="p">)</span> <span class="ow">in</span> <span class="n">global_config</span><span class="o">.</span><span class="n">stage_promotions</span><span class="p">:</span>
+<a id="__codelineno-0-281" name="__codelineno-0-281"></a>        <span class="n">promotion_target_env_type</span> <span class="o">=</span> <span class="n">global_config</span><span class="o">.</span><span class="n">stage_promotions</span><span class="p">[</span><span class="n">source_env_type</span><span class="p">]</span>
+<a id="__codelineno-0-282" name="__codelineno-0-282"></a>        <span class="n">promotion_target_pipeline_config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">project_config</span><span class="o">.</span><span class="n">get_stage_config</span><span class="p">(</span>
+<a id="__codelineno-0-283" name="__codelineno-0-283"></a>            <span class="n">promotion_target_env_type</span>
+<a id="__codelineno-0-284" name="__codelineno-0-284"></a>        <span class="p">)</span><span class="o">.</span><span class="n">pipeline</span>
+<a id="__codelineno-0-285" name="__codelineno-0-285"></a>        <span class="k">assert</span> <span class="n">promotion_target_pipeline_config</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+<a id="__codelineno-0-286" name="__codelineno-0-286"></a>
+<a id="__codelineno-0-287" name="__codelineno-0-287"></a>        <span class="n">release_config</span> <span class="o">=</span> <span class="n">promotion_target_pipeline_config</span><span class="o">.</span><span class="n">release</span>
+<a id="__codelineno-0-288" name="__codelineno-0-288"></a>        <span class="n">llm_model_id</span> <span class="o">=</span> <span class="n">release_config</span><span class="o">.</span><span class="n">llm_model_id</span>
+<a id="__codelineno-0-289" name="__codelineno-0-289"></a>
+<a id="__codelineno-0-290" name="__codelineno-0-290"></a>        <span class="n">release_env_variables</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-0-291" name="__codelineno-0-291"></a>            <span class="s2">&quot;CICD_RELEASE_REVIEWER&quot;</span><span class="p">:</span> <span class="s2">&quot;,&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">release_config</span><span class="o">.</span><span class="n">reviewers</span><span class="p">),</span>
+<a id="__codelineno-0-292" name="__codelineno-0-292"></a>            <span class="s2">&quot;CICD_RELEASE_SOURCE_ENV_TYPE&quot;</span><span class="p">:</span> <span class="n">source_env_type</span><span class="p">,</span>
+<a id="__codelineno-0-293" name="__codelineno-0-293"></a>            <span class="s2">&quot;CICD_RELEASE_TARGET_ENV_TYPE&quot;</span><span class="p">:</span> <span class="n">promotion_target_env_type</span><span class="p">,</span>
+<a id="__codelineno-0-294" name="__codelineno-0-294"></a>            <span class="s2">&quot;CICD_RELEASE_TARGET_BRANCH&quot;</span><span class="p">:</span> <span class="n">promotion_target_pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">branch</span><span class="p">,</span>
+<a id="__codelineno-0-295" name="__codelineno-0-295"></a>            <span class="s2">&quot;CICD_RELEASE_REPOSITORY&quot;</span><span class="p">:</span> <span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">repository</span><span class="p">,</span>
+<a id="__codelineno-0-296" name="__codelineno-0-296"></a>            <span class="s2">&quot;CICD_RELEASE_CHECKLIST&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">release_config</span><span class="o">.</span><span class="n">checklist</span><span class="p">),</span>
+<a id="__codelineno-0-297" name="__codelineno-0-297"></a>            <span class="s2">&quot;CICD_RELEASE_LLM_MODEL_ID&quot;</span><span class="p">:</span> <span class="n">llm_model_id</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-298" name="__codelineno-0-298"></a>        <span class="p">}</span>
+<a id="__codelineno-0-299" name="__codelineno-0-299"></a>
+<a id="__codelineno-0-300" name="__codelineno-0-300"></a>        <span class="n">release_role_policy_statements</span> <span class="o">=</span> <span class="p">[</span>
+<a id="__codelineno-0-301" name="__codelineno-0-301"></a>            <span class="n">CODE_BUILD_IAM_POLICY</span><span class="p">,</span>
+<a id="__codelineno-0-302" name="__codelineno-0-302"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">get_policy_with_secrets</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">oauth_secret_name</span><span class="p">),</span>
+<a id="__codelineno-0-303" name="__codelineno-0-303"></a>        <span class="p">]</span>
+<a id="__codelineno-0-304" name="__codelineno-0-304"></a>        <span class="k">if</span> <span class="n">llm_model_id</span><span class="p">:</span>
+<a id="__codelineno-0-305" name="__codelineno-0-305"></a>            <span class="c1"># Cross-region inference profiles call foundation models in other</span>
+<a id="__codelineno-0-306" name="__codelineno-0-306"></a>            <span class="c1"># regions, so foundation models are allowed in every region.</span>
+<a id="__codelineno-0-307" name="__codelineno-0-307"></a>            <span class="n">release_role_policy_statements</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+<a id="__codelineno-0-308" name="__codelineno-0-308"></a>                <span class="n">iam</span><span class="o">.</span><span class="n">PolicyStatement</span><span class="p">(</span>
+<a id="__codelineno-0-309" name="__codelineno-0-309"></a>                    <span class="n">effect</span><span class="o">=</span><span class="n">iam</span><span class="o">.</span><span class="n">Effect</span><span class="o">.</span><span class="n">ALLOW</span><span class="p">,</span>
+<a id="__codelineno-0-310" name="__codelineno-0-310"></a>                    <span class="n">actions</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;bedrock:InvokeModel&quot;</span><span class="p">],</span>
+<a id="__codelineno-0-311" name="__codelineno-0-311"></a>                    <span class="n">resources</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-0-312" name="__codelineno-0-312"></a>                        <span class="n">build_arn</span><span class="p">(</span>
+<a id="__codelineno-0-313" name="__codelineno-0-313"></a>                            <span class="n">service</span><span class="o">=</span><span class="s2">&quot;bedrock&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-314" name="__codelineno-0-314"></a>                            <span class="n">resource_type</span><span class="o">=</span><span class="s2">&quot;inference-profile&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-315" name="__codelineno-0-315"></a>                            <span class="n">resource_delim</span><span class="o">=</span><span class="s2">&quot;/&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-316" name="__codelineno-0-316"></a>                            <span class="n">resource_id</span><span class="o">=</span><span class="s2">&quot;*&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-317" name="__codelineno-0-317"></a>                        <span class="p">),</span>
+<a id="__codelineno-0-318" name="__codelineno-0-318"></a>                        <span class="n">build_arn</span><span class="p">(</span>
+<a id="__codelineno-0-319" name="__codelineno-0-319"></a>                            <span class="n">service</span><span class="o">=</span><span class="s2">&quot;bedrock&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-320" name="__codelineno-0-320"></a>                            <span class="n">resource_type</span><span class="o">=</span><span class="s2">&quot;foundation-model&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-321" name="__codelineno-0-321"></a>                            <span class="n">resource_delim</span><span class="o">=</span><span class="s2">&quot;/&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-322" name="__codelineno-0-322"></a>                            <span class="n">resource_id</span><span class="o">=</span><span class="s2">&quot;*&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-323" name="__codelineno-0-323"></a>                            <span class="n">region</span><span class="o">=</span><span class="s2">&quot;*&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-324" name="__codelineno-0-324"></a>                            <span class="n">account</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-325" name="__codelineno-0-325"></a>                        <span class="p">),</span>
+<a id="__codelineno-0-326" name="__codelineno-0-326"></a>                    <span class="p">],</span>
+<a id="__codelineno-0-327" name="__codelineno-0-327"></a>                <span class="p">)</span>
+<a id="__codelineno-0-328" name="__codelineno-0-328"></a>            <span class="p">)</span>
+<a id="__codelineno-0-329" name="__codelineno-0-329"></a>
+<a id="__codelineno-0-330" name="__codelineno-0-330"></a>        <span class="n">create_pull_request_step</span> <span class="o">=</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodeBuildStep</span><span class="p">(</span>
+<a id="__codelineno-0-331" name="__codelineno-0-331"></a>            <span class="s2">&quot;CreateReleasePullRequest&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-332" name="__codelineno-0-332"></a>            <span class="nb">input</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_pipeline_source</span><span class="p">(</span><span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="p">),</span>
+<a id="__codelineno-0-333" name="__codelineno-0-333"></a>            <span class="c1"># Environment needs to have privelaged access</span>
+<a id="__codelineno-0-334" name="__codelineno-0-334"></a>            <span class="n">build_environment</span><span class="o">=</span><span class="n">BuildEnvironment</span><span class="p">(</span><span class="n">privileged</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+<a id="__codelineno-0-335" name="__codelineno-0-335"></a>            <span class="c1"># By default bin/sh is used, so lets set to bash</span>
+<a id="__codelineno-0-336" name="__codelineno-0-336"></a>            <span class="c1"># https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html#build-spec.shell</span>
+<a id="__codelineno-0-337" name="__codelineno-0-337"></a>            <span class="n">partial_build_spec</span><span class="o">=</span><span class="n">BuildSpec</span><span class="o">.</span><span class="n">from_object</span><span class="p">(</span>
+<a id="__codelineno-0-338" name="__codelineno-0-338"></a>                <span class="p">{</span>
+<a id="__codelineno-0-339" name="__codelineno-0-339"></a>                    <span class="s2">&quot;env&quot;</span><span class="p">:</span> <span class="p">{</span>
+<a id="__codelineno-0-340" name="__codelineno-0-340"></a>                        <span class="s2">&quot;shell&quot;</span><span class="p">:</span> <span class="s2">&quot;bash&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-341" name="__codelineno-0-341"></a>                        <span class="s2">&quot;variables&quot;</span><span class="p">:</span> <span class="n">release_env_variables</span><span class="p">,</span>
+<a id="__codelineno-0-342" name="__codelineno-0-342"></a>                        <span class="c1"># https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html#build-spec.env.secrets-manager</span>
+<a id="__codelineno-0-343" name="__codelineno-0-343"></a>                        <span class="s2">&quot;secrets-manager&quot;</span><span class="p">:</span> <span class="p">{</span>
+<a id="__codelineno-0-344" name="__codelineno-0-344"></a>                            <span class="s2">&quot;GITHUB_TOKEN&quot;</span><span class="p">:</span> <span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">oauth_secret_name</span><span class="p">,</span>
+<a id="__codelineno-0-345" name="__codelineno-0-345"></a>                        <span class="p">},</span>
+<a id="__codelineno-0-346" name="__codelineno-0-346"></a>                        <span class="s2">&quot;git-credential-helper&quot;</span><span class="p">:</span> <span class="s2">&quot;yes&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-347" name="__codelineno-0-347"></a>                    <span class="p">},</span>
+<a id="__codelineno-0-348" name="__codelineno-0-348"></a>                <span class="p">}</span>
+<a id="__codelineno-0-349" name="__codelineno-0-349"></a>            <span class="p">),</span>
+<a id="__codelineno-0-350" name="__codelineno-0-350"></a>            <span class="n">install_commands</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-0-351" name="__codelineno-0-351"></a>                <span class="c1"># Installing Github CLI (via https://github.com/cli/cli/blob/trunk/docs/install_linux.md)</span>
+<a id="__codelineno-0-352" name="__codelineno-0-352"></a>                <span class="c1">#   1. Resolve Download URL via GH API</span>
+<a id="__codelineno-0-353" name="__codelineno-0-353"></a>                <span class="c1">#   2. Download binary archive</span>
+<a id="__codelineno-0-354" name="__codelineno-0-354"></a>                <span class="c1">#   3. Unarchive and move binary into /usr/local/bin</span>
+<a id="__codelineno-0-355" name="__codelineno-0-355"></a>                <span class="c1">#   4. Verify command is available</span>
+<a id="__codelineno-0-356" name="__codelineno-0-356"></a>                <span class="c1"># Step 1:</span>
+<a id="__codelineno-0-357" name="__codelineno-0-357"></a>                <span class="s1">&#39;GH_CLI_DOWNLOAD_LINK=$(curl -H &quot;Authorization:token $GITHUB_TOKEN&quot; -sSL &quot;https://api.github.com/repos/cli/cli/releases/latest&quot; | jq -r </span><span class="se">\&#39;</span><span class="s1">.assets[] | select(.name|test(&quot;.*_linux_amd64.tar.gz&quot;)) | .browser_download_url</span><span class="se">\&#39;</span><span class="s1">)&#39;</span><span class="p">,</span>  <span class="c1"># noqa: E501</span>
+<a id="__codelineno-0-358" name="__codelineno-0-358"></a>                <span class="s2">&quot;GH_CLI_TAR_GZ_PATH=$(basename $GH_CLI_DOWNLOAD_LINK)&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-359" name="__codelineno-0-359"></a>                <span class="s2">&quot;GH_CLI_DIR=$(basename $GH_CLI_TAR_GZ_PATH .tar.gz)&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-360" name="__codelineno-0-360"></a>                <span class="c1"># Step 2:</span>
+<a id="__codelineno-0-361" name="__codelineno-0-361"></a>                <span class="s1">&#39;curl -H &quot;Authorization:token $GITHUB_TOKEN&quot; -sSL $GH_CLI_DOWNLOAD_LINK -o $GH_CLI_TAR_GZ_PATH&#39;</span><span class="p">,</span>  <span class="c1"># noqa: E501</span>
+<a id="__codelineno-0-362" name="__codelineno-0-362"></a>                <span class="c1"># Step 3:</span>
+<a id="__codelineno-0-363" name="__codelineno-0-363"></a>                <span class="s2">&quot;tar -xf $GH_CLI_TAR_GZ_PATH&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-364" name="__codelineno-0-364"></a>                <span class="s2">&quot;sudo cp $GH_CLI_DIR/bin/gh /usr/local/bin/&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-365" name="__codelineno-0-365"></a>                <span class="c1"># Step 4:</span>
+<a id="__codelineno-0-366" name="__codelineno-0-366"></a>                <span class="s2">&quot;gh --version &amp;&gt; /dev/null&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-367" name="__codelineno-0-367"></a>            <span class="p">],</span>
+<a id="__codelineno-0-368" name="__codelineno-0-368"></a>            <span class="n">commands</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-0-369" name="__codelineno-0-369"></a>                <span class="c1"># Setting up repository WITH git metadata</span>
+<a id="__codelineno-0-370" name="__codelineno-0-370"></a>                <span class="c1">#   Why?</span>
+<a id="__codelineno-0-371" name="__codelineno-0-371"></a>                <span class="c1">#   because Github Version 1 CodePipeline Source does not support</span>
+<a id="__codelineno-0-372" name="__codelineno-0-372"></a>                <span class="c1">#   option for including git metadata. Github Version 2 does this,</span>
+<a id="__codelineno-0-373" name="__codelineno-0-373"></a>                <span class="c1">#   but we cannot use this configuration currently.</span>
+<a id="__codelineno-0-374" name="__codelineno-0-374"></a>                <span class="c1">#   What is going on below?</span>
+<a id="__codelineno-0-375" name="__codelineno-0-375"></a>                <span class="c1">#   1. clone the git repository and work off of that.</span>
+<a id="__codelineno-0-376" name="__codelineno-0-376"></a>                <span class="c1">#   2. Enable caching and store credentials</span>
+<a id="__codelineno-0-377" name="__codelineno-0-377"></a>                <span class="c1">#   3. Checkout branch based on source commit</span>
+<a id="__codelineno-0-378" name="__codelineno-0-378"></a>                <span class="c1">#   4. Run our CI/CD release script</span>
+<a id="__codelineno-0-379" name="__codelineno-0-379"></a>                <span class="s2">&quot;export REPO_DIR=$(mktemp -d)&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-380" name="__codelineno-0-380"></a>                <span class="s2">&quot;cd $REPO_DIR&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-381" name="__codelineno-0-381"></a>                <span class="sa">f</span><span class="s2">&quot;git clone https://x-access-token:$</span><span class="se">{{</span><span class="s2">GITHUB_TOKEN</span><span class="se">}}</span><span class="s2">@github.com/</span><span class="si">{</span><span class="n">pipeline_config</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">repository</span><span class="si">}</span><span class="s2">.git .&quot;</span><span class="p">,</span>  <span class="c1"># noqa: E501</span>
+<a id="__codelineno-0-382" name="__codelineno-0-382"></a>                <span class="c1"># Enables credential caching</span>
+<a id="__codelineno-0-383" name="__codelineno-0-383"></a>                <span class="s2">&quot;git config credential.helper store&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-384" name="__codelineno-0-384"></a>                <span class="c1"># Supposed to force the caching of the credentials</span>
+<a id="__codelineno-0-385" name="__codelineno-0-385"></a>                <span class="s2">&quot;git pull&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-386" name="__codelineno-0-386"></a>                <span class="c1"># Creates a temporary branch using the source commit as its head.</span>
+<a id="__codelineno-0-387" name="__codelineno-0-387"></a>                <span class="c1">#   This ensures that we use the release branch.</span>
+<a id="__codelineno-0-388" name="__codelineno-0-388"></a>                <span class="s2">&quot;git checkout -b $(basename $REPO_DIR) $CODEBUILD_RESOLVED_SOURCE_VERSION&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-389" name="__codelineno-0-389"></a>                <span class="c1">## Step: Download and run release script</span>
+<a id="__codelineno-0-390" name="__codelineno-0-390"></a>                <span class="c1"># Create a temporary directory and file to store the release script</span>
+<a id="__codelineno-0-391" name="__codelineno-0-391"></a>                <span class="s2">&quot;export RELEASE_SCRIPT_PATH=$(mktemp -d)/cicd-release.sh&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-392" name="__codelineno-0-392"></a>                <span class="s2">&quot;mkdir -p $(dirname $RELEASE_SCRIPT_PATH)&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-393" name="__codelineno-0-393"></a>                <span class="c1"># The release script will not be available to us unless we set up</span>
+<a id="__codelineno-0-394" name="__codelineno-0-394"></a>                <span class="c1"># a virtual environment and install our source package. This is because the</span>
+<a id="__codelineno-0-395" name="__codelineno-0-395"></a>                <span class="c1"># release script is in a dependent package (aibs-informatics-cdk-lib) and</span>
+<a id="__codelineno-0-396" name="__codelineno-0-396"></a>                <span class="c1"># is not included in the source package used as input for this step.</span>
+<a id="__codelineno-0-397" name="__codelineno-0-397"></a>                <span class="c1"># Assuming we want to avoid having to install the package, We have two options:</span>
+<a id="__codelineno-0-398" name="__codelineno-0-398"></a>                <span class="c1"># TODO: Decide which approach is better (prefer 2)</span>
+<a id="__codelineno-0-399" name="__codelineno-0-399"></a>                <span class="c1">#   1. Download the release script from the source repository (using gh cli)</span>
+<a id="__codelineno-0-400" name="__codelineno-0-400"></a>                <span class="c1">#       - This requires the use of the Github CLI</span>
+<a id="__codelineno-0-401" name="__codelineno-0-401"></a>                <span class="c1">#       - This does not couple changes being deployed with the script in repo</span>
+<a id="__codelineno-0-402" name="__codelineno-0-402"></a>                <span class="c1">#       - This is the most direct approach</span>
+<a id="__codelineno-0-403" name="__codelineno-0-403"></a>                <span class="c1">#   2. Base64 encode the release script and decode it on the other side</span>
+<a id="__codelineno-0-404" name="__codelineno-0-404"></a>                <span class="c1">#       - This is a bit more complex</span>
+<a id="__codelineno-0-405" name="__codelineno-0-405"></a>                <span class="c1">#       - This couples changes being deployed with the script in repo</span>
+<a id="__codelineno-0-406" name="__codelineno-0-406"></a>                <span class="p">(</span>
+<a id="__codelineno-0-407" name="__codelineno-0-407"></a>                    <span class="c1"># Download the release script from the source repository (using gh cli)</span>
+<a id="__codelineno-0-408" name="__codelineno-0-408"></a>                    <span class="s1">&#39;gh api repos/AllenInstitute/aibs-informatics-cdk-lib/contents/src/aibs_informatics_cdk_lib/cicd/pipeline/scripts/cicd-release.sh --raw -H &quot;Accept: application/vnd.github.v3.raw&quot; &gt; $RELEASE_SCRIPT_PATH&#39;</span>  <span class="c1"># noqa: E501</span>
+<a id="__codelineno-0-409" name="__codelineno-0-409"></a>                    <span class="k">if</span> <span class="kc">False</span>
+<a id="__codelineno-0-410" name="__codelineno-0-410"></a>                    <span class="c1"># Here we are base64 encoding the release script and decoding it on the</span>
+<a id="__codelineno-0-411" name="__codelineno-0-411"></a>                    <span class="c1"># other side.</span>
+<a id="__codelineno-0-412" name="__codelineno-0-412"></a>                    <span class="c1"># Steps:</span>
+<a id="__codelineno-0-413" name="__codelineno-0-413"></a>                    <span class="c1">#   1. Read the release script file</span>
+<a id="__codelineno-0-414" name="__codelineno-0-414"></a>                    <span class="c1">#   2. Base64 encode the file</span>
+<a id="__codelineno-0-415" name="__codelineno-0-415"></a>                    <span class="c1">#   3. Decode the base64 encoded file and write it to the release script</span>
+<a id="__codelineno-0-416" name="__codelineno-0-416"></a>                    <span class="c1">#      path</span>
+<a id="__codelineno-0-417" name="__codelineno-0-417"></a>                    <span class="c1"># TODO: i think `importlib.resources.files` is preferred way to go here,</span>
+<a id="__codelineno-0-418" name="__codelineno-0-418"></a>                    <span class="c1">#       but it requires specifying the package path. This is a bit more</span>
+<a id="__codelineno-0-419" name="__codelineno-0-419"></a>                    <span class="c1">#       difficult to do in this context. So we are using the Path approach.</span>
+<a id="__codelineno-0-420" name="__codelineno-0-420"></a>                    <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;echo </span><span class="si">{</span><span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">((</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">&#39;scripts&#39;</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">&#39;cicd-release.sh&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span><span class="si">}</span><span class="s2"> | base64 --decode &gt; $RELEASE_SCRIPT_PATH&quot;</span>  <span class="c1"># noqa: E501</span>
+<a id="__codelineno-0-421" name="__codelineno-0-421"></a>                <span class="p">),</span>
+<a id="__codelineno-0-422" name="__codelineno-0-422"></a>                <span class="c1"># Run the release script</span>
+<a id="__codelineno-0-423" name="__codelineno-0-423"></a>                <span class="s2">&quot;bash $RELEASE_SCRIPT_PATH&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-424" name="__codelineno-0-424"></a>            <span class="p">],</span>
+<a id="__codelineno-0-425" name="__codelineno-0-425"></a>            <span class="n">role_policy_statements</span><span class="o">=</span><span class="n">release_role_policy_statements</span><span class="p">,</span>
+<a id="__codelineno-0-426" name="__codelineno-0-426"></a>        <span class="p">)</span>
+<a id="__codelineno-0-427" name="__codelineno-0-427"></a>        <span class="c1"># Add dependencies to all other &quot;post&quot; steps</span>
+<a id="__codelineno-0-428" name="__codelineno-0-428"></a>        <span class="k">if</span> <span class="n">promote_wave</span><span class="o">.</span><span class="n">post</span><span class="p">:</span>
+<a id="__codelineno-0-429" name="__codelineno-0-429"></a>            <span class="k">for</span> <span class="n">post_step</span> <span class="ow">in</span> <span class="n">promote_wave</span><span class="o">.</span><span class="n">post</span><span class="p">:</span>
+<a id="__codelineno-0-430" name="__codelineno-0-430"></a>                <span class="n">create_pull_request_step</span><span class="o">.</span><span class="n">add_step_dependency</span><span class="p">(</span><span class="n">post_step</span><span class="p">)</span>
+<a id="__codelineno-0-431" name="__codelineno-0-431"></a>
+<a id="__codelineno-0-432" name="__codelineno-0-432"></a>        <span class="n">promote_wave</span><span class="o">.</span><span class="n">add_post</span><span class="p">(</span><span class="n">create_pull_request_step</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -2902,93 +2989,93 @@ This is a mapping of source environment types to target environment types.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/aibs_informatics_cdk_lib/cicd/pipeline/base.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-470">470</a></span>
-<span class="normal"><a href="#__codelineno-0-471">471</a></span>
-<span class="normal"><a href="#__codelineno-0-472">472</a></span>
-<span class="normal"><a href="#__codelineno-0-473">473</a></span>
-<span class="normal"><a href="#__codelineno-0-474">474</a></span>
-<span class="normal"><a href="#__codelineno-0-475">475</a></span>
-<span class="normal"><a href="#__codelineno-0-476">476</a></span>
-<span class="normal"><a href="#__codelineno-0-477">477</a></span>
-<span class="normal"><a href="#__codelineno-0-478">478</a></span>
-<span class="normal"><a href="#__codelineno-0-479">479</a></span>
-<span class="normal"><a href="#__codelineno-0-480">480</a></span>
-<span class="normal"><a href="#__codelineno-0-481">481</a></span>
-<span class="normal"><a href="#__codelineno-0-482">482</a></span>
-<span class="normal"><a href="#__codelineno-0-483">483</a></span>
-<span class="normal"><a href="#__codelineno-0-484">484</a></span>
-<span class="normal"><a href="#__codelineno-0-485">485</a></span>
-<span class="normal"><a href="#__codelineno-0-486">486</a></span>
-<span class="normal"><a href="#__codelineno-0-487">487</a></span>
-<span class="normal"><a href="#__codelineno-0-488">488</a></span>
-<span class="normal"><a href="#__codelineno-0-489">489</a></span>
-<span class="normal"><a href="#__codelineno-0-490">490</a></span>
-<span class="normal"><a href="#__codelineno-0-491">491</a></span>
-<span class="normal"><a href="#__codelineno-0-492">492</a></span>
-<span class="normal"><a href="#__codelineno-0-493">493</a></span>
-<span class="normal"><a href="#__codelineno-0-494">494</a></span>
-<span class="normal"><a href="#__codelineno-0-495">495</a></span>
-<span class="normal"><a href="#__codelineno-0-496">496</a></span>
-<span class="normal"><a href="#__codelineno-0-497">497</a></span>
-<span class="normal"><a href="#__codelineno-0-498">498</a></span>
-<span class="normal"><a href="#__codelineno-0-499">499</a></span>
-<span class="normal"><a href="#__codelineno-0-500">500</a></span>
-<span class="normal"><a href="#__codelineno-0-501">501</a></span>
-<span class="normal"><a href="#__codelineno-0-502">502</a></span>
-<span class="normal"><a href="#__codelineno-0-503">503</a></span>
-<span class="normal"><a href="#__codelineno-0-504">504</a></span>
-<span class="normal"><a href="#__codelineno-0-505">505</a></span>
-<span class="normal"><a href="#__codelineno-0-506">506</a></span>
-<span class="normal"><a href="#__codelineno-0-507">507</a></span>
-<span class="normal"><a href="#__codelineno-0-508">508</a></span>
-<span class="normal"><a href="#__codelineno-0-509">509</a></span>
-<span class="normal"><a href="#__codelineno-0-510">510</a></span>
-<span class="normal"><a href="#__codelineno-0-511">511</a></span>
-<span class="normal"><a href="#__codelineno-0-512">512</a></span>
-<span class="normal"><a href="#__codelineno-0-513">513</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-470" name="__codelineno-0-470"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pipeline_source</span><span class="p">(</span>
-<a id="__codelineno-0-471" name="__codelineno-0-471"></a>    <span class="bp">self</span><span class="p">,</span> <span class="n">source_config</span><span class="p">:</span> <span class="n">CodePipelineSourceConfig</span>
-<a id="__codelineno-0-472" name="__codelineno-0-472"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodePipelineSource</span><span class="p">:</span>
-<a id="__codelineno-0-473" name="__codelineno-0-473"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<a id="__codelineno-0-474" name="__codelineno-0-474"></a><span class="sd">    Constructs a Github Repo source from a config</span>
-<a id="__codelineno-0-475" name="__codelineno-0-475"></a>
-<a id="__codelineno-0-476" name="__codelineno-0-476"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-477" name="__codelineno-0-477"></a><span class="sd">        source_config (CodePipelineSourceConfig): config</span>
-<a id="__codelineno-0-478" name="__codelineno-0-478"></a>
-<a id="__codelineno-0-479" name="__codelineno-0-479"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-480" name="__codelineno-0-480"></a><span class="sd">        pipelines.CodePipelineSource:</span>
-<a id="__codelineno-0-481" name="__codelineno-0-481"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-482" name="__codelineno-0-482"></a>    <span class="c1"># CDK doesnt like when we reconstruct code pipeline source with the same repo name.</span>
-<a id="__codelineno-0-483" name="__codelineno-0-483"></a>    <span class="c1"># So we need to cache the results for a given result if config has same repo name.</span>
-<a id="__codelineno-0-484" name="__codelineno-0-484"></a>
-<a id="__codelineno-0-485" name="__codelineno-0-485"></a>    <span class="k">if</span> <span class="n">source_config</span><span class="o">.</span><span class="n">repository</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">source_cache</span><span class="p">:</span>
-<a id="__codelineno-0-486" name="__codelineno-0-486"></a>        <span class="k">if</span> <span class="n">source_config</span><span class="o">.</span><span class="n">codestar_connection</span><span class="p">:</span>
-<a id="__codelineno-0-487" name="__codelineno-0-487"></a>            <span class="n">source</span> <span class="o">=</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodePipelineSource</span><span class="o">.</span><span class="n">connection</span><span class="p">(</span>
-<a id="__codelineno-0-488" name="__codelineno-0-488"></a>                <span class="n">repo_string</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">repository</span><span class="p">,</span>
-<a id="__codelineno-0-489" name="__codelineno-0-489"></a>                <span class="n">branch</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">branch</span><span class="p">,</span>
-<a id="__codelineno-0-490" name="__codelineno-0-490"></a>                <span class="n">connection_arn</span><span class="o">=</span><span class="n">build_arn</span><span class="p">(</span>
-<a id="__codelineno-0-491" name="__codelineno-0-491"></a>                    <span class="n">service</span><span class="o">=</span><span class="s2">&quot;codestar-connections&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-492" name="__codelineno-0-492"></a>                    <span class="n">resource_type</span><span class="o">=</span><span class="s2">&quot;connection&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-493" name="__codelineno-0-493"></a>                    <span class="n">resource_delim</span><span class="o">=</span><span class="s2">&quot;/&quot;</span><span class="p">,</span>
-<a id="__codelineno-0-494" name="__codelineno-0-494"></a>                    <span class="n">resource_id</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">codestar_connection</span><span class="p">,</span>
-<a id="__codelineno-0-495" name="__codelineno-0-495"></a>                <span class="p">),</span>
-<a id="__codelineno-0-496" name="__codelineno-0-496"></a>                <span class="n">code_build_clone_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-497" name="__codelineno-0-497"></a>                <span class="n">trigger_on_push</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-498" name="__codelineno-0-498"></a>            <span class="p">)</span>
-<a id="__codelineno-0-499" name="__codelineno-0-499"></a>        <span class="k">elif</span> <span class="n">source_config</span><span class="o">.</span><span class="n">oauth_secret_name</span><span class="p">:</span>
-<a id="__codelineno-0-500" name="__codelineno-0-500"></a>            <span class="n">source</span> <span class="o">=</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodePipelineSource</span><span class="o">.</span><span class="n">git_hub</span><span class="p">(</span>
-<a id="__codelineno-0-501" name="__codelineno-0-501"></a>                <span class="n">repo_string</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">repository</span><span class="p">,</span>
-<a id="__codelineno-0-502" name="__codelineno-0-502"></a>                <span class="n">branch</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">branch</span><span class="p">,</span>
-<a id="__codelineno-0-503" name="__codelineno-0-503"></a>                <span class="n">authentication</span><span class="o">=</span><span class="n">cdk</span><span class="o">.</span><span class="n">SecretValue</span><span class="o">.</span><span class="n">secrets_manager</span><span class="p">(</span>
-<a id="__codelineno-0-504" name="__codelineno-0-504"></a>                    <span class="n">secret_id</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">oauth_secret_name</span>
-<a id="__codelineno-0-505" name="__codelineno-0-505"></a>                <span class="p">),</span>
-<a id="__codelineno-0-506" name="__codelineno-0-506"></a>                <span class="n">trigger</span><span class="o">=</span><span class="n">aws_codepipeline_actions</span><span class="o">.</span><span class="n">GitHubTrigger</span><span class="o">.</span><span class="n">WEBHOOK</span><span class="p">,</span>
-<a id="__codelineno-0-507" name="__codelineno-0-507"></a>            <span class="p">)</span>
-<a id="__codelineno-0-508" name="__codelineno-0-508"></a>        <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-0-509" name="__codelineno-0-509"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-<a id="__codelineno-0-510" name="__codelineno-0-510"></a>                <span class="s2">&quot;Invalid source config. Must have codestar_connection or oauth_secret_name&quot;</span>
-<a id="__codelineno-0-511" name="__codelineno-0-511"></a>            <span class="p">)</span>
-<a id="__codelineno-0-512" name="__codelineno-0-512"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">source_cache</span><span class="p">[</span><span class="n">source_config</span><span class="o">.</span><span class="n">repository</span><span class="p">]</span> <span class="o">=</span> <span class="n">source</span>
-<a id="__codelineno-0-513" name="__codelineno-0-513"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">source_cache</span><span class="p">[</span><span class="n">source_config</span><span class="o">.</span><span class="n">repository</span><span class="p">]</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-520">520</a></span>
+<span class="normal"><a href="#__codelineno-0-521">521</a></span>
+<span class="normal"><a href="#__codelineno-0-522">522</a></span>
+<span class="normal"><a href="#__codelineno-0-523">523</a></span>
+<span class="normal"><a href="#__codelineno-0-524">524</a></span>
+<span class="normal"><a href="#__codelineno-0-525">525</a></span>
+<span class="normal"><a href="#__codelineno-0-526">526</a></span>
+<span class="normal"><a href="#__codelineno-0-527">527</a></span>
+<span class="normal"><a href="#__codelineno-0-528">528</a></span>
+<span class="normal"><a href="#__codelineno-0-529">529</a></span>
+<span class="normal"><a href="#__codelineno-0-530">530</a></span>
+<span class="normal"><a href="#__codelineno-0-531">531</a></span>
+<span class="normal"><a href="#__codelineno-0-532">532</a></span>
+<span class="normal"><a href="#__codelineno-0-533">533</a></span>
+<span class="normal"><a href="#__codelineno-0-534">534</a></span>
+<span class="normal"><a href="#__codelineno-0-535">535</a></span>
+<span class="normal"><a href="#__codelineno-0-536">536</a></span>
+<span class="normal"><a href="#__codelineno-0-537">537</a></span>
+<span class="normal"><a href="#__codelineno-0-538">538</a></span>
+<span class="normal"><a href="#__codelineno-0-539">539</a></span>
+<span class="normal"><a href="#__codelineno-0-540">540</a></span>
+<span class="normal"><a href="#__codelineno-0-541">541</a></span>
+<span class="normal"><a href="#__codelineno-0-542">542</a></span>
+<span class="normal"><a href="#__codelineno-0-543">543</a></span>
+<span class="normal"><a href="#__codelineno-0-544">544</a></span>
+<span class="normal"><a href="#__codelineno-0-545">545</a></span>
+<span class="normal"><a href="#__codelineno-0-546">546</a></span>
+<span class="normal"><a href="#__codelineno-0-547">547</a></span>
+<span class="normal"><a href="#__codelineno-0-548">548</a></span>
+<span class="normal"><a href="#__codelineno-0-549">549</a></span>
+<span class="normal"><a href="#__codelineno-0-550">550</a></span>
+<span class="normal"><a href="#__codelineno-0-551">551</a></span>
+<span class="normal"><a href="#__codelineno-0-552">552</a></span>
+<span class="normal"><a href="#__codelineno-0-553">553</a></span>
+<span class="normal"><a href="#__codelineno-0-554">554</a></span>
+<span class="normal"><a href="#__codelineno-0-555">555</a></span>
+<span class="normal"><a href="#__codelineno-0-556">556</a></span>
+<span class="normal"><a href="#__codelineno-0-557">557</a></span>
+<span class="normal"><a href="#__codelineno-0-558">558</a></span>
+<span class="normal"><a href="#__codelineno-0-559">559</a></span>
+<span class="normal"><a href="#__codelineno-0-560">560</a></span>
+<span class="normal"><a href="#__codelineno-0-561">561</a></span>
+<span class="normal"><a href="#__codelineno-0-562">562</a></span>
+<span class="normal"><a href="#__codelineno-0-563">563</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-520" name="__codelineno-0-520"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pipeline_source</span><span class="p">(</span>
+<a id="__codelineno-0-521" name="__codelineno-0-521"></a>    <span class="bp">self</span><span class="p">,</span> <span class="n">source_config</span><span class="p">:</span> <span class="n">CodePipelineSourceConfig</span>
+<a id="__codelineno-0-522" name="__codelineno-0-522"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodePipelineSource</span><span class="p">:</span>
+<a id="__codelineno-0-523" name="__codelineno-0-523"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<a id="__codelineno-0-524" name="__codelineno-0-524"></a><span class="sd">    Constructs a Github Repo source from a config</span>
+<a id="__codelineno-0-525" name="__codelineno-0-525"></a>
+<a id="__codelineno-0-526" name="__codelineno-0-526"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-527" name="__codelineno-0-527"></a><span class="sd">        source_config (CodePipelineSourceConfig): config</span>
+<a id="__codelineno-0-528" name="__codelineno-0-528"></a>
+<a id="__codelineno-0-529" name="__codelineno-0-529"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-530" name="__codelineno-0-530"></a><span class="sd">        pipelines.CodePipelineSource:</span>
+<a id="__codelineno-0-531" name="__codelineno-0-531"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-532" name="__codelineno-0-532"></a>    <span class="c1"># CDK doesnt like when we reconstruct code pipeline source with the same repo name.</span>
+<a id="__codelineno-0-533" name="__codelineno-0-533"></a>    <span class="c1"># So we need to cache the results for a given result if config has same repo name.</span>
+<a id="__codelineno-0-534" name="__codelineno-0-534"></a>
+<a id="__codelineno-0-535" name="__codelineno-0-535"></a>    <span class="k">if</span> <span class="n">source_config</span><span class="o">.</span><span class="n">repository</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">source_cache</span><span class="p">:</span>
+<a id="__codelineno-0-536" name="__codelineno-0-536"></a>        <span class="k">if</span> <span class="n">source_config</span><span class="o">.</span><span class="n">codestar_connection</span><span class="p">:</span>
+<a id="__codelineno-0-537" name="__codelineno-0-537"></a>            <span class="n">source</span> <span class="o">=</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodePipelineSource</span><span class="o">.</span><span class="n">connection</span><span class="p">(</span>
+<a id="__codelineno-0-538" name="__codelineno-0-538"></a>                <span class="n">repo_string</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">repository</span><span class="p">,</span>
+<a id="__codelineno-0-539" name="__codelineno-0-539"></a>                <span class="n">branch</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">branch</span><span class="p">,</span>
+<a id="__codelineno-0-540" name="__codelineno-0-540"></a>                <span class="n">connection_arn</span><span class="o">=</span><span class="n">build_arn</span><span class="p">(</span>
+<a id="__codelineno-0-541" name="__codelineno-0-541"></a>                    <span class="n">service</span><span class="o">=</span><span class="s2">&quot;codestar-connections&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-542" name="__codelineno-0-542"></a>                    <span class="n">resource_type</span><span class="o">=</span><span class="s2">&quot;connection&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-543" name="__codelineno-0-543"></a>                    <span class="n">resource_delim</span><span class="o">=</span><span class="s2">&quot;/&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-544" name="__codelineno-0-544"></a>                    <span class="n">resource_id</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">codestar_connection</span><span class="p">,</span>
+<a id="__codelineno-0-545" name="__codelineno-0-545"></a>                <span class="p">),</span>
+<a id="__codelineno-0-546" name="__codelineno-0-546"></a>                <span class="n">code_build_clone_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-547" name="__codelineno-0-547"></a>                <span class="n">trigger_on_push</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-548" name="__codelineno-0-548"></a>            <span class="p">)</span>
+<a id="__codelineno-0-549" name="__codelineno-0-549"></a>        <span class="k">elif</span> <span class="n">source_config</span><span class="o">.</span><span class="n">oauth_secret_name</span><span class="p">:</span>
+<a id="__codelineno-0-550" name="__codelineno-0-550"></a>            <span class="n">source</span> <span class="o">=</span> <span class="n">pipelines</span><span class="o">.</span><span class="n">CodePipelineSource</span><span class="o">.</span><span class="n">git_hub</span><span class="p">(</span>
+<a id="__codelineno-0-551" name="__codelineno-0-551"></a>                <span class="n">repo_string</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">repository</span><span class="p">,</span>
+<a id="__codelineno-0-552" name="__codelineno-0-552"></a>                <span class="n">branch</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">branch</span><span class="p">,</span>
+<a id="__codelineno-0-553" name="__codelineno-0-553"></a>                <span class="n">authentication</span><span class="o">=</span><span class="n">cdk</span><span class="o">.</span><span class="n">SecretValue</span><span class="o">.</span><span class="n">secrets_manager</span><span class="p">(</span>
+<a id="__codelineno-0-554" name="__codelineno-0-554"></a>                    <span class="n">secret_id</span><span class="o">=</span><span class="n">source_config</span><span class="o">.</span><span class="n">oauth_secret_name</span>
+<a id="__codelineno-0-555" name="__codelineno-0-555"></a>                <span class="p">),</span>
+<a id="__codelineno-0-556" name="__codelineno-0-556"></a>                <span class="n">trigger</span><span class="o">=</span><span class="n">aws_codepipeline_actions</span><span class="o">.</span><span class="n">GitHubTrigger</span><span class="o">.</span><span class="n">WEBHOOK</span><span class="p">,</span>
+<a id="__codelineno-0-557" name="__codelineno-0-557"></a>            <span class="p">)</span>
+<a id="__codelineno-0-558" name="__codelineno-0-558"></a>        <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-0-559" name="__codelineno-0-559"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-560" name="__codelineno-0-560"></a>                <span class="s2">&quot;Invalid source config. Must have codestar_connection or oauth_secret_name&quot;</span>
+<a id="__codelineno-0-561" name="__codelineno-0-561"></a>            <span class="p">)</span>
+<a id="__codelineno-0-562" name="__codelineno-0-562"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">source_cache</span><span class="p">[</span><span class="n">source_config</span><span class="o">.</span><span class="n">repository</span><span class="p">]</span> <span class="o">=</span> <span class="n">source</span>
+<a id="__codelineno-0-563" name="__codelineno-0-563"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">source_cache</span><span class="p">[</span><span class="n">source_config</span><span class="o">.</span><span class="n">repository</span><span class="p">]</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
