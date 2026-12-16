@@ -1,6 +1,5 @@
 import base64
 import functools
-import json
 import logging
 from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
@@ -189,7 +188,6 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
             default_release_reviewers:  Reviewers used when `release_reviewers` has no entry.
             release_reviewers:          Per-target reviewers.
             release_checklists:         Per-target checklist items.
-            release_extra_sections:     Per-target extra sections (heading to markdown body).
             release_llm_model_id:       Bedrock inference profile ID. Set it to add a
                                         Bedrock-generated summary; None (default) skips it.
 
@@ -290,7 +288,6 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
             assert promotion_target_pipeline_config is not None
 
             checklist_items = self.release_checklists.get(promotion_target_env_type, [])
-            extra_sections = self.release_extra_sections.get(promotion_target_env_type, {})
             llm_model_id = self.release_llm_model_id
             reviewers = self.release_reviewers.get(
                 promotion_target_env_type, self.default_release_reviewers
@@ -303,7 +300,6 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
                 "CICD_RELEASE_TARGET_BRANCH": promotion_target_pipeline_config.source.branch,
                 "CICD_RELEASE_REPOSITORY": pipeline_config.source.repository,
                 "CICD_RELEASE_CHECKLIST": "\n".join(checklist_items),
-                "CICD_RELEASE_EXTRA_SECTIONS_JSON": json.dumps(dict(extra_sections)),
                 "CICD_RELEASE_LLM_MODEL_ID": llm_model_id or "",
             }
 
@@ -531,11 +527,6 @@ class BasePipelineStack(EnvBaseStack, Generic[STAGE_CONFIG, GLOBAL_CONFIG]):
 
         The Checklist section is omitted when the target has no entry.
         """
-        return {}
-
-    @property
-    def release_extra_sections(self) -> Mapping[EnvType, Mapping[str, str]]:
-        """Extra release PR sections by promotion target, as a heading to markdown body mapping."""
         return {}
 
     @property

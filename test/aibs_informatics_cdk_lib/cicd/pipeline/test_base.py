@@ -138,7 +138,6 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
     def test__release_step__env_variables_are_plain_strings(self):
         stack_cls = _pipeline_stack_cls(
             release_checklists={EnvType.PROD: ["Notified on-call", "Confirmed rollback plan"]},
-            release_extra_sections={EnvType.PROD: {"Dashboards": "- [link](https://x)"}},
         )
         variables = self.release_env_variables(self.synth(stack_cls))
 
@@ -149,16 +148,11 @@ class BasePipelineStackPromotionTests(CdkBaseTest):
         self.assertEqual(
             variables["CICD_RELEASE_CHECKLIST"], "Notified on-call\nConfirmed rollback plan"
         )
-        self.assertEqual(
-            json.loads(variables["CICD_RELEASE_EXTRA_SECTIONS_JSON"]),
-            {"Dashboards": "- [link](https://x)"},
-        )
 
     def test__release_step__defaults_render_empty_optional_sections(self):
         variables = self.release_env_variables(self.synth())
 
         self.assertEqual(variables["CICD_RELEASE_CHECKLIST"], "")
-        self.assertEqual(variables["CICD_RELEASE_EXTRA_SECTIONS_JSON"], "{}")
         self.assertEqual(variables["CICD_RELEASE_REVIEWER"], "AllenInstitute/aibs-data-solutions")
 
     def test__release_step__no_llm_model_id__no_bedrock_access_and_empty_model_id(self):

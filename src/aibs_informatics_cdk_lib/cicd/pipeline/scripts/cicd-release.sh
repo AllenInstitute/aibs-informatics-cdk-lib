@@ -24,9 +24,6 @@
 #   CICD_RELEASE_CHECKLIST:
 #       Newline-separated checklist items. When empty, no Checklist section
 #       is rendered.
-#   CICD_RELEASE_EXTRA_SECTIONS_JSON:
-#       JSON object mapping section-heading -> markdown-body for extra
-#       PR-body sections. "{}" or empty renders none.
 #   CICD_RELEASE_LLM_MODEL_ID:
 #       Bedrock inference profile ID. When non-empty, prepend a
 #       Bedrock-generated summary above the release notes.
@@ -242,24 +239,6 @@ render_checklist() {
     echo
 }
 
-render_extra_sections() {
-    [[ -n "$CICD_RELEASE_EXTRA_SECTIONS_JSON" ]] || return 0
-    [[ "$CICD_RELEASE_EXTRA_SECTIONS_JSON" == "{}" ]] && return 0
-
-    local headings
-    headings=$(jq -r 'keys_unsorted[]' <<< "$CICD_RELEASE_EXTRA_SECTIONS_JSON" 2>/dev/null) || return 0
-
-    while IFS= read -r heading; do
-        [[ -n "$heading" ]] || continue
-        local body
-        body=$(jq -r --arg h "$heading" '.[$h]' <<< "$CICD_RELEASE_EXTRA_SECTIONS_JSON")
-        echo "## $heading"
-        echo
-        echo "$body"
-        echo
-    done <<< "$headings"
-}
-
 ###################################
 # Compose PR body
 ###################################
@@ -279,7 +258,6 @@ RELEASE_NOTES_BODY=$(render_release_notes_body)
     echo "$RELEASE_NOTES_BODY"
     echo
     render_checklist
-    render_extra_sections
 } > "$CICD_RELEASE_PR_MESSAGE_FILE"
 
 
