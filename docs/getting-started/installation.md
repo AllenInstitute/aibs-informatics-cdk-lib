@@ -22,9 +22,11 @@ To try a pre-release:
 pip install aibs-informatics-cdk-lib==1.5.0a1
 
 # The newest version, pre-releases included
-pip install --pre aibs-informatics-cdk-lib
-uv add --prerelease allow aibs-informatics-cdk-lib
+pip install --pre --upgrade aibs-informatics-cdk-lib
+uv add --prerelease allow --upgrade-package aibs-informatics-cdk-lib aibs-informatics-cdk-lib
 ```
+
+Without `--upgrade` (pip) or `--upgrade-package` (uv), an installed or locked final release is kept, because it already satisfies the requirement.
 
 In a uv project, the following in `pyproject.toml` allows pre-releases for every resolve:
 
@@ -32,6 +34,8 @@ In a uv project, the following in `pyproject.toml` allows pre-releases for every
 [tool.uv]
 prerelease = "allow"
 ```
+
+An existing `uv.lock` keeps its version until you run `uv lock --upgrade-package aibs-informatics-cdk-lib`.
 
 Pre-releases have no versioned docs of their own; the `dev` docs follow `main`.
 Pin a final release for anything you depend on.
