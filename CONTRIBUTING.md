@@ -189,7 +189,9 @@ Re-running an old release after a newer one therefore never moves anything backw
 ### Changing the release workflows
 
 The decisions the release workflows make come from shared actions in [`AllenInstitute/aibs-informatics-github-actions`](https://github.com/AllenInstitute/aibs-informatics-github-actions/tree/main/python-release), not from the workflow files.
-They include which version Bump Version bumps to, what a release tag means, how tags rank, and whether a release or a build is complete.
+They include whether Bump Version may bump to a version, what a release tag means, how tags rank, and whether a release or a build is complete.
+The version itself comes from this repository's bump-my-version, which works it out from the `[tool.bumpversion]` settings in `pyproject.toml`.
+The `next-version` action asks bump-my-version for it and then checks it, and after the bump, **Bump Version** fails unless bump-my-version tagged exactly that version.
 The workflows here fetch the inputs, call those actions, and act on their outputs.
 The actions, their logic and its tests live in that repository, along with what a calling repository needs.
 
