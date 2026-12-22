@@ -101,6 +101,9 @@ A release takes two GitHub Actions workflows: **Bump Version** tags a new versio
     - A version that is not spelled the canonical PEP 440 way, such as `1.05.0` for `1.5.0`, so that the built files carry exactly the tag's version.
     - A version that is not newer than the current one under PEP 440 ordering, where `1.5.0a1` comes before `1.5.0`.
     - A version whose `v` tag already exists.
+    - On a `release/X.Y.x` branch, a version outside the `X.Y` line, such as `major`, `minor`, `premajor`, `preminor` or a `version` of `0.12.0` on `release/0.11.x`.
+      Bump the next minor or major version on `main` instead.
+      `patch`, `prepatch` (`0.11.1` to `0.11.2a1`), `pre_n`, `pre_l`, `release` and a `version` in the `X.Y` line still work on a release branch.
 
 2. With `dry-run=false`, it commits the bump and pushes it together with the new `vX.Y.Z` tag (`vX.Y.Z{a|b|rc}N` for a pre-release) in one atomic push.
    If the branch moved in the meantime, neither is pushed; run it again.
